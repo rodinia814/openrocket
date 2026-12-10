@@ -304,6 +304,51 @@ public class ThrustCurveMotorSQLiteDatabaseTest {
 		assertTrue(Double.isInfinite(delays[4]), "Last delay should be PLUGGED_DELAY (Infinity)");
 	}
 
+	/**
+	 * Some published motor data lists delays such as 1000 s for plugged motors. As in the RockSim
+	 * loader, a delay of 90 s or more means plugged (#3480), and plugged is listed only once.
+	 */
+	@Test
+	public void testParseDelaysLongDelayIsPlugged() throws Exception {
+		assertArrayEquals(new double[] { 6, 10, 14, Motor.PLUGGED_DELAY }, readDelays("6,10,14,1000"), 0.0);
+		assertArrayEquals(new double[] { 10, Motor.PLUGGED_DELAY }, readDelays("10,1000,P"), 0.0);
+		assertArrayEquals(new double[] { 89 }, readDelays("89"), 0.0);
+	}
+
+	private double[] readDelays(String delaysColumn) throws Exception {
+		ThrustCurveMotor motor = new ThrustCurveMotor.Builder()
+				.setManufacturer(Manufacturer.getManufacturer("TestCo"))
+				.setCode("H100")
+				.setCommonName("H100")
+				.setDesignation("H100")
+				.setMotorType(Motor.Type.RELOAD)
+				.setStandardDelays(new double[] { 6 })
+				.setDiameter(0.029)
+				.setLength(0.1)
+				.setTimePoints(new double[] { 0.0, 0.5, 1.0 })
+				.setThrustPoints(new double[] { 0.0, 100.0, 0.0 })
+				.setCGPoints(new CoordinateIF[] {
+						new Coordinate(0.05, 0, 0, 0.2),
+						new Coordinate(0.05, 0, 0, 0.18),
+						new Coordinate(0.05, 0, 0, 0.16)
+				})
+				.setInitialMass(0.2)
+				.build();
+
+		File dbFile = tempDir.resolve("delays" + Math.abs(delaysColumn.hashCode()) + ".db").toFile();
+		ThrustCurveMotorSQLiteDatabase.writeDatabase(dbFile, List.of(motor));
+		Class.forName("org.sqlite.JDBC");
+		try (java.sql.Connection conn = java.sql.DriverManager.getConnection("jdbc:sqlite:" + dbFile.getAbsolutePath());
+				java.sql.PreparedStatement stmt = conn.prepareStatement("UPDATE motors SET delays = ?")) {
+			stmt.setString(1, delaysColumn);
+			stmt.executeUpdate();
+		}
+
+		List<ThrustCurveMotor> loaded = ThrustCurveMotorSQLiteDatabase.readDatabase(dbFile);
+		assertEquals(1, loaded.size());
+		return loaded.get(0).getStandardDelays();
+	}
+
 	private ThrustCurveMotor findByDesignation(List<ThrustCurveMotor> motors, String designation) {
 		for (ThrustCurveMotor motor : motors) {
 			if (designation.equals(motor.getDesignation())) {
