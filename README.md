@@ -2,6 +2,8 @@
 
 > [!NOTE]
 > **This is a personal fork of [OpenRocket](https://github.com/openrocket/openrocket).** It follows the upstream `unstable` branch and adds fixes that are not (yet) in OpenRocket itself. Its default branch is `unstable`. For official releases, documentation and support, use the [upstream project](https://github.com/openrocket/openrocket). Issue and pull request numbers below refer to the upstream repository and describe their status when they were added here.
+>
+> **No installers or prebuilt JAR files are provided for this fork.** The installers linked below are upstream's official releases and do not include these changes. To use them, clone or fork this repository and build it yourself, for example with `./gradlew shadowJar`, which puts a runnable JAR in `build/libs` (see [Building and releasing](docs/source/dev_guide/building_releasing.rst)).
 
 ## About this fork
 
