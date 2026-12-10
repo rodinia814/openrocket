@@ -2293,9 +2293,9 @@ private static final Translator trans = Application.getTranslator();
 		if (!SwingWorkerDialog.runWorker(BasicFrame.this, "Saving file",
 				"Writing " + file.getName() + "...", worker)) {
 
-			// User cancelled the save
-			log.info(Markers.USER_MARKER, "User cancelled the save, deleting the file");
-			file.delete();
+			// User cancelled the save. The saver writes to a temporary file and stops before replacing the
+			// existing file when cancelled, so the existing file must not be deleted here.
+			log.info(Markers.USER_MARKER, "User cancelled the save");
 			return false;
 		}
 
