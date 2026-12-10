@@ -521,6 +521,12 @@ public class OpenRocketSaver extends RocketSaver {
 
 				if (w instanceof Warning.RecoveryHighSpeedDeployment) {
 					writeElement("parameter", ((Warning.RecoveryHighSpeedDeployment) w).getSpeed());
+				} else if (w instanceof Warning.HighSpeedMainDeployment) {
+					writeElement("parameter", ((Warning.HighSpeedMainDeployment) w).getSpeed());
+				} else if (w instanceof Warning.LowSpeedMainDeployment) {
+					writeElement("parameter", ((Warning.LowSpeedMainDeployment) w).getSpeed());
+				} else if (w instanceof Warning.LowSpeedDrogueDeployment) {
+					writeElement("parameter", ((Warning.LowSpeedDrogueDeployment) w).getSpeed());
 				}
 
 				// We write the whole string content for backwards compatibility with old versions
