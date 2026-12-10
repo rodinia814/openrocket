@@ -1560,6 +1560,11 @@ public abstract class FinSet extends ExternalComponent
 		this.tabLength = src.tabLength;
 		this.tabOffsetMethod = src.tabOffsetMethod;
 		this.tabPosition = src.tabPosition;
+		this.tabOffset = src.tabOffset;
+		this.angleMethod = src.angleMethod;
+		this.baseRotation = src.baseRotation;
+		this.filletRadius = src.filletRadius;
+		this.filletMaterial = src.filletMaterial;
 		
 		return super.copyFrom(c);
 	}

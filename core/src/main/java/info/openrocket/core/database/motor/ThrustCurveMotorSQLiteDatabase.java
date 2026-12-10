@@ -905,6 +905,9 @@ public final class ThrustCurveMotorSQLiteDatabase {
 		return sb.toString();
 	}
 
+	/** Any delay this long or longer (in seconds) is interpreted as a plugged motor. */
+	private static final double PLUGGED_DELAY_LIMIT = 90;
+
 	private static double[] parseDelays(String delaysStr) {
 		if (delaysStr == null || delaysStr.trim().isEmpty()) {
 			return new double[0];
@@ -914,14 +917,23 @@ public final class ThrustCurveMotorSQLiteDatabase {
 		List<Double> delays = new ArrayList<>();
 		for (String part : parts) {
 			String trimmed = part.trim();
+			double delay;
 			if (trimmed.equalsIgnoreCase("P") || trimmed.equalsIgnoreCase("plugged")) {
-				delays.add(Motor.PLUGGED_DELAY);
+				delay = Motor.PLUGGED_DELAY;
 			} else {
 				try {
-					delays.add(Double.parseDouble(trimmed));
+					delay = Double.parseDouble(trimmed);
 				} catch (NumberFormatException e) {
 					// Skip invalid delay values (e.g. "S", "M", "L" for hybrid motor delays)
+					continue;
 				}
+				// As in the RockSim loader, a very long delay (e.g. 1000 s) denotes a plugged motor
+				if (delay >= PLUGGED_DELAY_LIMIT) {
+					delay = Motor.PLUGGED_DELAY;
+				}
+			}
+			if (!delays.contains(delay)) {
+				delays.add(delay);
 			}
 		}
 		return delays.stream().mapToDouble(Double::doubleValue).toArray();

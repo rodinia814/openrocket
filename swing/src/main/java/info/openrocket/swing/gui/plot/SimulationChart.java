@@ -323,6 +323,14 @@ public class SimulationChart extends ChartPanel {
 	 *
 	 * @since 1.0.13
 	 */
+	/**
+	 * Return whether a mouse wheel zoom should zoom only the domain (X) axis: when Ctrl is held down.
+	 */
+	static boolean isDomainOnlyZoom(InputEvent e) {
+		// The extended modifiers hold the *_DOWN_MASK bits; getModifiers() holds the old *_MASK bits
+		return (e.getModifiersEx() & InputEvent.CTRL_DOWN_MASK) != 0;
+	}
+
 	class MouseWheelHandler implements MouseWheelListener, Serializable {
 		
 		/** The zoom factor. */
@@ -408,7 +416,7 @@ public class SimulationChart extends ChartPanel {
 			if (SimulationChart.this.isDomainZoomable()) {
 				zoomable.zoomDomainAxes(zf, pinfo, p, true);
 			}
-			boolean domainOnly = (e.getModifiers() & InputEvent.CTRL_DOWN_MASK) != 0;
+			boolean domainOnly = isDomainOnlyZoom(e);
 			if (SimulationChart.this.isRangeZoomable() && !domainOnly) {
 				zoomable.zoomRangeAxes(zf, pinfo, p, true);
 			}

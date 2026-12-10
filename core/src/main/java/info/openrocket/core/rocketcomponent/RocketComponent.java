@@ -3004,6 +3004,8 @@ public abstract class RocketComponent implements ChangeSource, Cloneable, Iterab
 		this.massOverridden = src.massOverridden;
 		this.overrideCGX = src.overrideCGX;
 		this.cgOverridden = src.cgOverridden;
+		this.overrideCD = src.overrideCD;
+		this.cdOverridden = src.cdOverridden;
 		this.overrideSubcomponentsMass = src.overrideSubcomponentsMass;
 		this.overrideSubcomponentsCG = src.overrideSubcomponentsCG;
 		this.overrideSubcomponentsCD = src.overrideSubcomponentsCD;

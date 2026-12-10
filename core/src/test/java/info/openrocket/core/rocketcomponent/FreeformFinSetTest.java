@@ -172,6 +172,43 @@ public class FreeformFinSetTest extends BaseTestCase {
 	}
 
 	// ==================== Test Methods ====================
+	/**
+	 * Converting to a freeform fin set must keep the CD override, the fillets, the tab offset and the fin
+	 * rotation, which the conversion used to drop silently (related to #930).
+	 */
+	@Test
+	public void testConvertKeepsOverridesFilletsTabAndRotation() {
+		TrapezoidFinSet source = new TrapezoidFinSet();
+		source.setRootChord(0.1);
+		source.setFinCount(1);
+		source.setBaseRotation(1.1);
+		source.setCDOverridden(true);
+		source.setOverrideCD(0.7);
+		source.setFilletRadius(0.004);
+		Material filletMaterial = Material.newMaterial(Type.BULK, "test-fillet", 1200, true);
+		source.setFilletMaterial(filletMaterial);
+		source.setTabHeight(0.01);
+		source.setTabLength(0.02);
+		source.setTabOffsetMethod(AxialMethod.BOTTOM);
+		source.setTabOffset(-0.015);
+		CoordinateIF sourceCG = source.getComponentCG();
+
+		FreeformFinSet finSet = FreeformFinSet.convertFinSet(source);
+
+		assertTrue(finSet.isCDOverridden());
+		assertEquals(0.7, finSet.getOverrideCD(), EPSILON);
+		assertEquals(0.004, finSet.getFilletRadius(), EPSILON);
+		assertEquals(filletMaterial, finSet.getFilletMaterial());
+
+		CoordinateIF cg = finSet.getComponentCG();
+		assertEquals(sourceCG.getY(), cg.getY(), EPSILON);
+		assertEquals(sourceCG.getZ(), cg.getZ(), EPSILON);
+
+		// The tab keeps its offset from the trailing edge when the tab length changes
+		finSet.setTabLength(0.03);
+		assertEquals(-0.015, finSet.getTabOffset(), EPSILON);
+	}
+
 	@Test
 	public void testConvertEllipticalToFreeform() {
 		final FreeformFinSet finSet = testFreeformConvert(new EllipticalFinSet());
