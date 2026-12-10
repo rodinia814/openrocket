@@ -1,12 +1,17 @@
 package info.openrocket.swing.gui.plot;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.Container;
+import java.awt.event.InputEvent;
+import java.awt.event.MouseWheelEvent;
+import javax.swing.JPanel;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -224,5 +229,20 @@ public class SimulationChartTest extends BaseTestCase {
 				List<FlightDataBranch> allBranches) {
 			super("Test", mainBranch, configuration, allBranches, false);
 		}
+	}
+
+	/**
+	 * Ctrl + mouse wheel zooms only the X axis (#3534); the plain wheel zooms both axes.
+	 */
+	@Test
+	public void ctrlWheelZoomsOnlyTheDomainAxis() {
+		JPanel source = new JPanel();
+		MouseWheelEvent ctrlWheel = new MouseWheelEvent(source, MouseWheelEvent.MOUSE_WHEEL, 0,
+				InputEvent.CTRL_DOWN_MASK, 10, 10, 0, false, MouseWheelEvent.WHEEL_UNIT_SCROLL, 1, 1);
+		MouseWheelEvent plainWheel = new MouseWheelEvent(source, MouseWheelEvent.MOUSE_WHEEL, 0,
+				0, 10, 10, 0, false, MouseWheelEvent.WHEEL_UNIT_SCROLL, 1, 1);
+
+		assertTrue(SimulationChart.isDomainOnlyZoom(ctrlWheel));
+		assertFalse(SimulationChart.isDomainOnlyZoom(plainWheel));
 	}
 }
