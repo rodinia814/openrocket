@@ -140,9 +140,11 @@ public class BarrowmanStabilityCalculator implements StabilityCalculator {
 		double cgx = conditions.getPitchCenter().getX();
 		double mul = getDampingMultiplier(configuration, conditions, cgx);
 
-		// Clamp to the moment about the CG to avoid numerical instability
-		double cgMoment = Math.abs(total.getCm() - total.getCN() * cgx / conditions.getRefLength());
-		double dampingMomentMagnitude = MathUtil.min(mul * pow2(lateralRate / velocity), cgMoment);
+		// Not capped at the static moment about the CG: that moment vanishes as the rocket swings through
+		// zero angle of attack, which is where the pitch rate, and so the damping, is largest. The moment
+		// scales with the rate squared and does not grow as the velocity drops (the coefficient's 1/v^2
+		// cancels the dynamic pressure), and the stepper limits the pitch rate change per time step.
+		double dampingMomentMagnitude = mul * pow2(lateralRate / velocity);
 
 		total.setPitchDampingMoment(dampingMomentMagnitude * pitchRate / lateralRate);
 		total.setYawDampingMoment(dampingMomentMagnitude * yawRate / lateralRate);
