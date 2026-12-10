@@ -74,8 +74,16 @@ class WarningHandler extends AbstractElementHandler {
 		
 		if (type.equals("LargeAOA")) {
 			warning = new Warning.LargeAOA(parameterVal);
-		} else if (type.equals("HighSpeedDeployment")) {
+		} else if (!Double.isNaN(parameterVal) &&
+				(type.equals("RecoveryHighSpeedDeployment") || type.equals("HighSpeedDeployment"))) {
+			// The saver writes the class name; "HighSpeedDeployment" is kept for files written that way
 			warning = new Warning.RecoveryHighSpeedDeployment(parameterVal, (RocketComponent) null);
+		} else if (!Double.isNaN(parameterVal) && type.equals("HighSpeedMainDeployment")) {
+			warning = new Warning.HighSpeedMainDeployment(parameterVal, (RocketComponent) null);
+		} else if (!Double.isNaN(parameterVal) && type.equals("LowSpeedMainDeployment")) {
+			warning = new Warning.LowSpeedMainDeployment(parameterVal, (RocketComponent) null);
+		} else if (!Double.isNaN(parameterVal) && type.equals("LowSpeedDrogueDeployment")) {
+			warning = new Warning.LowSpeedDrogueDeployment(parameterVal, (RocketComponent) null);
 		} else if (type.equals("EventAfterLanding")) {
 			warning = new Warning.EventAfterLanding(null);
 		} else {
