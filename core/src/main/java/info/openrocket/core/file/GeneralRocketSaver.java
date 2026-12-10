@@ -6,6 +6,7 @@ import java.io.FileOutputStream;
 import java.io.FilterOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.InterruptedIOException;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
@@ -131,10 +132,18 @@ public class GeneralRocketSaver {
 		try {
 			save(dest.getName(), s, doc, opts);
 		} catch (DecalNotFoundException decex) {
+			s.close();
 			temporaryNewFile.delete();
 			throw decex;
 		} finally {
 			s.close();
+		}
+
+		// A cancelled save interrupts this thread. Stop before touching the existing file, so that cancelling
+		// leaves it as it was.
+		if (Thread.currentThread().isInterrupted()) {
+			temporaryNewFile.delete();
+			throw new InterruptedIOException("Saving " + dest + " was cancelled");
 		}
 
 		// Move the temporary new file over the specified file.

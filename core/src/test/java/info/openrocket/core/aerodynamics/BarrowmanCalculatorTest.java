@@ -15,6 +15,8 @@ import info.openrocket.core.util.Coordinate;
 import info.openrocket.core.util.CoordinateIF;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import com.google.inject.Guice;
 import com.google.inject.Injector;
@@ -33,7 +35,9 @@ import info.openrocket.core.rocketcomponent.RailButton;
 import info.openrocket.core.rocketcomponent.Rocket;
 import info.openrocket.core.rocketcomponent.Transition;
 import info.openrocket.core.rocketcomponent.TrapezoidFinSet;
+import info.openrocket.core.rocketcomponent.TubeFinSet;
 import info.openrocket.core.startup.Application;
+import info.openrocket.core.unit.UnitGroup;
 import info.openrocket.core.util.MathUtil;
 import info.openrocket.core.util.Rotation2D;
 import info.openrocket.core.util.TestRockets;
@@ -346,6 +350,44 @@ public class BarrowmanCalculatorTest {
 
 		calc.checkGeometry(configuration, rocket, warnings);
 		assertFalse(warnings.isEmpty(), " Estes Alpha III has an undetected discontinuity:");
+	}
+
+	/**
+	 * The airframe-continuity check must not depend on the user's display-unit
+	 * preference. A diameter step near display precision must be reported (or not)
+	 * identically whether lengths are shown in cm or inches. Regression test for
+	 * <a href="https://github.com/openrocket/openrocket/issues/3285">#3285</a>.
+	 */
+	@Test
+	public void testContinuityIndependentOfDisplayUnit() {
+		Rocket rocket = TestRockets.makeEstesAlphaIII();
+		AerodynamicCalculator calc = new BarrowmanCalculator();
+		FlightConfiguration configuration = rocket.getSelectedConfiguration();
+
+		// A 0.4 mm diameter step: below cm display precision (rounds away) but not below
+		// inch display precision, so the old string-based check disagreed across units.
+		NoseCone nose = (NoseCone) rocket.getChild(0).getChild(0);
+		BodyTube body = (BodyTube) rocket.getChild(0).getChild(1);
+		nose.setAftRadius(0.0502);
+		body.setOuterRadius(0.0500);
+
+		final int originalUnit = UnitGroup.UNITS_LENGTH.getDefaultUnitIndex();
+		try {
+			UnitGroup.UNITS_LENGTH.setDefaultUnit("cm");
+			WarningSet metric = new WarningSet();
+			calc.checkGeometry(configuration, rocket, metric);
+
+			UnitGroup.UNITS_LENGTH.setDefaultUnit("in");
+			WarningSet imperial = new WarningSet();
+			calc.checkGeometry(configuration, rocket, imperial);
+
+			assertEquals(metric.toString(), imperial.toString(),
+					"continuity warnings must not depend on the display unit");
+			assertFalse(metric.isEmpty(),
+					"a 0.4 mm diameter step should be reported as a discontinuity");
+		} finally {
+			UnitGroup.UNITS_LENGTH.setDefaultUnit(originalUnit);
+		}
 	}
 
 	@Test
@@ -1148,5 +1190,104 @@ public class BarrowmanCalculatorTest {
 		assertEquals(0, forceMap.get(stage).getPressureCD(), EPSILON);
 		assertEquals(0, forceMap.get(stage).getBaseCD(), EPSILON);
 		assertEquals(0, forceMap.get(stage).getFrictionCD(), EPSILON);
+	}
+
+	/**
+	 * The reported CP must be where the summed normal force acts (Cm * Lref / CN), also past the fin stall
+	 * angle, where the fin normal force is capped.
+	 */
+	@ParameterizedTest(name = "AoA {0} deg")
+	@ValueSource(doubles = { 5, 15, 25, 40, 60, 80, 100, 140, 165, 175, 179 })
+	public void testReportedCPMatchesSummedForces(double aoaDeg) {
+		Rocket rocket = TestRockets.makeEstesAlphaIII();
+		FlightConfiguration config = rocket.getSelectedConfiguration();
+		FlightConditions conditions = new FlightConditions(config);
+		conditions.setMach(0.3);
+		conditions.setAOA(Math.toRadians(aoaDeg));
+
+		AerodynamicForces forces = new BarrowmanCalculator().getAerodynamicForces(config, conditions, new WarningSet());
+
+		assertEquals(forces.getCm() * conditions.getRefLength() / forces.getCN(), forces.getCP().getX(), 1e-9,
+				"reported CP must equal Cm * Lref / CN at " + aoaDeg + " deg");
+	}
+
+	/**
+	 * A fin set flying nearly tail-first sees almost no crossflow, so its normal force must drop to zero
+	 * at 180 degrees instead of staying at the post-stall value. Reverse flow uses the fallback model, so
+	 * below the stall angle (measured from 180 degrees) the normal force grows linearly up to the stalled
+	 * value, which it keeps between the two stall angles.
+	 */
+	@ParameterizedTest(name = "{0}")
+	@ValueSource(strings = { "fins", "tubefins" })
+	public void testFinNormalForceVanishesWhenTailFirst(String finType) {
+		Rocket rocket = TestRockets.makeEstesAlphaIII();
+		RocketComponent fins = null;
+		for (RocketComponent c : rocket) {
+			if (c instanceof FinSet) {
+				fins = c;
+			}
+		}
+		assertNotNull(fins);
+		if (finType.equals("tubefins")) {
+			RocketComponent body = fins.getParent();
+			body.removeChild(fins);
+			TubeFinSet tubeFins = new TubeFinSet();
+			tubeFins.setLength(0.05);
+			body.addChild(tubeFins);
+			fins = tubeFins;
+		}
+		FlightConfiguration config = rocket.getSelectedConfiguration();
+		BarrowmanCalculator calculator = new BarrowmanCalculator();
+
+		double stalled = finCN(calculator, config, fins, 30);
+		assertTrue(stalled > 0, finType + " stalled CN");
+		assertEquals(stalled, finCN(calculator, config, fins, 150), 1e-9, finType + " CN at 150 deg");
+		assertEquals(stalled, finCN(calculator, config, fins, 160), 1e-9, finType + " CN at 160 deg");
+		for (double deg : new double[] { 0.5, 2, 10, 15 }) {
+			assertEquals(stalled * deg / 20, finCN(calculator, config, fins, 180 - deg), 1e-9,
+					finType + " CN at " + (180 - deg) + " deg");
+		}
+		assertEquals(0, finCN(calculator, config, fins, 180), 1e-12, finType + " CN at 180 deg");
+	}
+
+	private static double finCN(BarrowmanCalculator calculator, FlightConfiguration config, RocketComponent fins,
+			double aoaDeg) {
+		FlightConditions conditions = new FlightConditions(config);
+		conditions.setMach(0.3);
+		conditions.setAOA(Math.toRadians(aoaDeg));
+		return calculator.getForceAnalysis(config, conditions, new WarningSet()).get(fins).getCN();
+	}
+
+	/**
+	 * Pitch damping opposes the rotation also when the rocket swings through zero angle of attack, where
+	 * there is no static restoring moment. It must not be capped at that moment.
+	 */
+	@Test
+	public void testDampingMomentAtZeroAngleOfAttack() {
+		final double radius = 0.025;
+		Rocket rocket = new Rocket();
+		AxialStage stage = new AxialStage();
+		rocket.addChild(stage);
+		BodyTube tube = new BodyTube(0.2, radius);
+		stage.addChild(tube);
+		rocket.enableEvents();
+
+		FlightConfiguration config = rocket.getSelectedConfiguration();
+		double pitchRate = 5;
+		double velocity = 10;
+		FlightConditions conditions = new FlightConditions(config);
+		conditions.setAOA(0);
+		conditions.setVelocity(velocity);
+		conditions.setPitchCenter(new Coordinate(0.05, 0, 0));
+		conditions.setPitchRate(pitchRate);
+
+		AerodynamicForces forces = new BarrowmanCalculator().getAerodynamicForces(config, conditions, null);
+
+		// C_damp = 0.55 * l^4 * r / (A_ref * d) * (omega / v)^2 for each body portion (Niskanen)
+		double expected = 0.55 * (MathUtil.pow4(0.05) + MathUtil.pow4(0.15)) * radius /
+				(conditions.getRefArea() * conditions.getRefLength()) *
+				MathUtil.pow2(pitchRate / velocity);
+		assertTrue(expected > 0);
+		assertEquals(expected, forces.getPitchDampingMoment(), EPSILON);
 	}
 }

@@ -228,8 +228,14 @@ public class FinSetCalc extends RocketComponentCalc {
 		forces.setCrollDamp(calculateDampingMoment(conditions));
 		forces.setCroll(forces.getCrollForce() - forces.getCrollDamp());
 		
-		forces.setCN(cna * MathUtil.min(conditions.getAOA(), STALL_ANGLE));
-		forces.setCP(new Coordinate(x, 0, 0, cna));
+		double aoa = conditions.getAOA();
+		// The crossflow over the fins vanishes when flying tail-first as well as nose-first, so the normal
+		// force follows the angle from the nearer of the two (aoa is in [0, pi]), capped at the stall angle.
+		double effectiveAoa = MathUtil.min(aoa, Math.PI - aoa);
+		forces.setCN(cna * MathUtil.min(effectiveAoa, STALL_ANGLE));
+		// Weight the CP by the effective CN/alpha, as the body components do, so that past the stall angle,
+		// where the normal force is capped, the combined CP stays where the summed normal force acts.
+		forces.setCP(new Coordinate(x, 0, 0, aoa > STALL_ANGLE ? forces.getCN() / aoa : cna));
 		forces.setCm(forces.getCN() * x / conditions.getRefLength());
 		
 		/*

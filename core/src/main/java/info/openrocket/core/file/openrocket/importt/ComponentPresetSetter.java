@@ -59,7 +59,7 @@ class ComponentPresetSetter implements Setter {
 				break;
 			}
 
-			if (type != null && preset.getType().name().equals(type) && matchingPreset != null) {
+			if (type != null && preset.getType().name().equals(type) && matchingPreset == null) {
 				// Found the first one with matching type.
 				matchingPreset = preset;
 			}
@@ -77,11 +77,16 @@ class ComponentPresetSetter implements Setter {
 
 		// The preset loader can override the component name, so first store it and then apply it again
 		String componentName = c.getName();
+		// Some presets (e.g. parachutes with a mass) turn on the mass override. The file saves the override
+		// separately, after the preset, as <overridemass>, so the preset must not change it here: otherwise
+		// an override the user had turned off comes back on.
+		boolean massOverridden = c.isMassOverridden();
 		if (extraParameters != null) {
 			setMethod.invoke(c, matchingPreset, extraParameters);
 		} else {
 			setMethod.invoke(c, matchingPreset);
 		}
 		c.setName(componentName);
+		c.setMassOverridden(massOverridden);
 	}
 }

@@ -6,6 +6,7 @@ import com.google.inject.Injector;
 import com.google.inject.Module;
 import com.google.inject.util.Modules;
 import info.openrocket.core.ServicesForTesting;
+import info.openrocket.core.l10n.L10N;
 import info.openrocket.core.l10n.ResourceBundleTranslator;
 import info.openrocket.core.l10n.Translator;
 import info.openrocket.core.material.Material;
@@ -16,7 +17,10 @@ import info.openrocket.core.util.BaseTestCase;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
+import java.util.ResourceBundle;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -101,5 +105,25 @@ public class MaterialDatabaseTest {
 		assertThrows(NullPointerException.class, () -> {
 			Databases.getDatabase(null);
 		});
+	}
+
+	/**
+	 * Every built-in material name must have an English translation key (#3417); otherwise translators
+	 * cannot localize it.
+	 */
+	@Test
+	void testBuiltInMaterialsHaveTranslationKeys() {
+		ResourceBundle english = ResourceBundle.getBundle("l10n.messages", Locale.ROOT);
+		List<String> missing = new ArrayList<>();
+		for (Database<Material> db : List.of(Databases.BULK_MATERIAL, Databases.SURFACE_MATERIAL,
+				Databases.LINE_MATERIAL)) {
+			for (Material material : db) {
+				String key = "material." + L10N.normalize(material.getName());
+				if (!english.containsKey(key)) {
+					missing.add(key + " (" + material.getName() + ")");
+				}
+			}
+		}
+		assertTrue(missing.isEmpty(), "Missing translation keys: " + missing);
 	}
 }

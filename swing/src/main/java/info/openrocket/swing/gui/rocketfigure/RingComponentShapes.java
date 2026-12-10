@@ -2,9 +2,14 @@ package info.openrocket.swing.gui.rocketfigure;
 
 
 import java.awt.Shape;
+import java.awt.geom.Ellipse2D;
+import java.util.List;
 
+import info.openrocket.core.rocketcomponent.CenteringRing;
 import info.openrocket.core.rocketcomponent.RingComponent;
 import info.openrocket.core.rocketcomponent.RocketComponent;
+import info.openrocket.core.util.Coordinate;
+import info.openrocket.core.util.CoordinateIF;
 import info.openrocket.core.util.Transformation;
 
 
@@ -25,7 +30,12 @@ public class RingComponentShapes extends RocketComponentShapes {
 		double outerRadius = tube.getOuterRadius();
 		double innerRadius = tube.getInnerRadius();
 		
-		if ((outerRadius-innerRadius >= 0.0012) && (innerRadius > 0)) {
+		if ((tube instanceof CenteringRing ring) && ring.hasOffAxisHoles()) {
+			// The holes are off the axis, so there is no single inner tube outline to draw
+			s = new Shape[] {
+			        TubeShapes.getShapesSide(transformation, length, outerRadius)
+		    };
+		} else if ((outerRadius-innerRadius >= 0.0012) && (innerRadius > 0)) {
 			// Draw outer and inner
 			s = new Shape[] {
 			        TubeShapes.getShapesSide(transformation, length, outerRadius),
@@ -49,7 +59,18 @@ public class RingComponentShapes extends RocketComponentShapes {
 		double outerRadius = tube.getOuterRadius();
         double innerRadius = tube.getInnerRadius();
         
-        if ((outerRadius-innerRadius >= 0.0012) && (innerRadius > 0)) {
+        if ((tube instanceof CenteringRing ring) && ring.hasOffAxisHoles()) {
+            // Draw the outer edge and every hole, e.g. one for each tube of a cluster
+            List<CenteringRing.Hole> holes = ring.getInnerHoles();
+            s = new Shape[holes.size() + 1];
+            s[0] = TubeShapes.getShapesBack(transformation, outerRadius);
+            for (int i = 0; i < holes.size(); i++) {
+                CenteringRing.Hole hole = holes.get(i);
+                CoordinateIF center = transformation.transform(new Coordinate(0, hole.y(), hole.z()));
+                s[i + 1] = new Ellipse2D.Double(center.getZ() - hole.radius(), center.getY() - hole.radius(),
+                        2 * hole.radius(), 2 * hole.radius());
+            }
+        } else if ((outerRadius-innerRadius >= 0.0012) && (innerRadius > 0)) {
             s = new Shape[] {
                     TubeShapes.getShapesBack(transformation, outerRadius),
                     TubeShapes.getShapesBack(transformation, innerRadius)

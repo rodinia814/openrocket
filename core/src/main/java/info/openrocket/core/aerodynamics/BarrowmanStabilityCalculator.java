@@ -25,7 +25,6 @@ import info.openrocket.core.rocketcomponent.PodSet;
 import info.openrocket.core.rocketcomponent.Rocket;
 import info.openrocket.core.rocketcomponent.RocketComponent;
 import info.openrocket.core.rocketcomponent.SymmetricComponent;
-import info.openrocket.core.unit.UnitGroup;
 import info.openrocket.core.util.Coordinate;
 import info.openrocket.core.util.CoordinateIF;
 import info.openrocket.core.util.MathUtil;
@@ -40,6 +39,14 @@ public class BarrowmanStabilityCalculator implements StabilityCalculator {
 	private static final double STALL_ANGLE = 17.5 * Math.PI / 180;
 	private static final String BARROWMAN_PACKAGE = "info.openrocket.core.aerodynamics.barrowman";
 	private static final String BARROWMAN_SUFFIX = "Calc";
+
+	/**
+	 * Tolerance (in SI metres) below which two airframe diameters or axial positions are
+	 * considered continuous in {@link #checkGeometry}. Coarse enough to ignore sub-manufacturing
+	 * modelling noise, fine enough to flag a real step. Deliberately unit-independent: the
+	 * emitted continuity warnings must not depend on the user's display-unit preference.
+	 */
+	private static final double CONTINUITY_EPSILON = 0.0001; // 0.1 mm
 
 	private final WarningSet ignoreWarningSet = new WarningSet();
 
@@ -133,9 +140,11 @@ public class BarrowmanStabilityCalculator implements StabilityCalculator {
 		double cgx = conditions.getPitchCenter().getX();
 		double mul = getDampingMultiplier(configuration, conditions, cgx);
 
-		// Clamp to the moment about the CG to avoid numerical instability
-		double cgMoment = Math.abs(total.getCm() - total.getCN() * cgx / conditions.getRefLength());
-		double dampingMomentMagnitude = MathUtil.min(mul * pow2(lateralRate / velocity), cgMoment);
+		// Not capped at the static moment about the CG: that moment vanishes as the rocket swings through
+		// zero angle of attack, which is where the pitch rate, and so the damping, is largest. The moment
+		// scales with the rate squared and does not grow as the velocity drops (the coefficient's 1/v^2
+		// cancels the dynamic pressure), and the stepper limits the pitch rate change per time step.
+		double dampingMomentMagnitude = mul * pow2(lateralRate / velocity);
 
 		total.setPitchDampingMoment(dampingMomentMagnitude * pitchRate / lateralRate);
 		total.setYawDampingMoment(dampingMomentMagnitude * yawRate / lateralRate);
@@ -177,9 +186,8 @@ public class BarrowmanStabilityCalculator implements StabilityCalculator {
 							}
 						}
 					} else {
-						if (!UnitGroup.UNITS_LENGTH.getDefaultUnit().toStringUnit(2.0 * sym.getForeRadius())
-								.equals(UnitGroup.UNITS_LENGTH.getDefaultUnit()
-										.toStringUnit(2.0 * prevComp.getAftRadius()))) {
+						if (!MathUtil.equals(2.0 * sym.getForeRadius(), 2.0 * prevComp.getAftRadius(),
+								CONTINUITY_EPSILON)) {
 							actualWarnings.add(Warning.DIAMETER_DISCONTINUITY, prevComp, sym);
 						}
 
@@ -194,8 +202,7 @@ public class BarrowmanStabilityCalculator implements StabilityCalculator {
 						double symXaft = sym.toAbsolute(new Coordinate(comp.getLength(), 0, 0, 0))[0].getX();
 						double prevXaft = prevComp.toAbsolute(new Coordinate(prevComp.getLength(), 0, 0, 0))[0].getX();
 
-						if (!UnitGroup.UNITS_LENGTH.getDefaultUnit().toStringUnit(symXfore)
-								.equals(UnitGroup.UNITS_LENGTH.getDefaultUnit().toStringUnit(prevXaft))) {
+						if (!MathUtil.equals(symXfore, prevXaft, CONTINUITY_EPSILON)) {
 							if (symXfore > prevXaft) {
 								actualWarnings.add(Warning.AIRFRAME_GAP, prevComp, sym);
 							} else {
