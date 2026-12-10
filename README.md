@@ -1,5 +1,34 @@
 ![OpenRocket banner](.github/banner.png)
 
+> [!NOTE]
+> **This is a personal fork of [OpenRocket](https://github.com/openrocket/openrocket).** It follows the upstream `unstable` branch and adds fixes that are not (yet) in OpenRocket itself. Its default branch is `unstable`. For official releases, documentation and support, use the [upstream project](https://github.com/openrocket/openrocket). Issue and pull request numbers below refer to the upstream repository and describe their status when they were added here.
+
+## About this fork
+
+**Upstream pull requests merged early**
+
+- [#3516](https://github.com/openrocket/openrocket/pull/3516): default wall thickness of new tube couplers and engine blocks, which had no mass (fixes [#2454](https://github.com/openrocket/openrocket/issues/2454)).
+- [#3287](https://github.com/openrocket/openrocket/pull/3287): airframe continuity warnings no longer depend on the chosen units (fixes [#3285](https://github.com/openrocket/openrocket/issues/3285)).
+- [#3421](https://github.com/openrocket/openrocket/pull/3421): material localization keys (related to [#3417](https://github.com/openrocket/openrocket/issues/3417)).
+- [#3473](https://github.com/openrocket/openrocket/pull/3473): CP and stability margin consistent with the applied forces past fin stall, and tumble detection timed from the natural frequency.
+
+**Fixes made in this fork**
+
+- Cancelling a save no longer deletes the existing design file.
+- A mass component's override mass is saved correctly instead of being lost on reload ([#3398](https://github.com/openrocket/openrocket/issues/3398)).
+- Turning off a parachute preset's mass override is kept on reload, and preset links fall back correctly when a preset's digest changes.
+- A mass object's packed length no longer depends on getter order ([#3399](https://github.com/openrocket/openrocket/issues/3399)).
+- Automatic centering rings get one hole per clustered or offset inner tube, with matching mass, CG and inertia ([#3051](https://github.com/openrocket/openrocket/issues/3051), [#870](https://github.com/openrocket/openrocket/issues/870)).
+- Fins lose their normal force when flying tail-first, and pitch damping is no longer capped at the static restoring moment.
+- Ctrl+scroll zooms only the X axis of simulation plots again ([#3534](https://github.com/openrocket/openrocket/issues/3534)).
+- "Convert to freeform" keeps the CD override, fillets, tab offset and fin rotation (related to [#930](https://github.com/openrocket/openrocket/issues/930)).
+- Saved deployment speed warnings reload in the user's units ([#2475](https://github.com/openrocket/openrocket/issues/2475)).
+- Motor delays of 90 s or more in the motor database are treated as plugged ([#3480](https://github.com/openrocket/openrocket/issues/3480)).
+
+Each fix has a regression test. Details are in this fork's pull requests.
+
+--------
+
 ![Build Status](https://github.com/openrocket/openrocket/actions/workflows/build.yml/badge.svg)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
 ![GitHub release](https://img.shields.io/github/v/release/openrocket/openrocket)
