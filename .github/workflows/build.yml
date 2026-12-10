@@ -20,12 +20,10 @@ jobs:
           - os: ubuntu-latest
             gradle_command: ./gradlew
             gradle_tasks: check build dist
-          # Exercise the platform-specific Gradle and test paths on Windows and macOS.
+          # Exercise the platform-specific Gradle and test paths on Windows. This fork has no
+          # macOS job: hosted macOS runners were often unavailable, and macOS is tested locally.
           - os: windows-latest
             gradle_command: .\gradlew.bat
-            gradle_tasks: test -x jacocoTestReport
-          - os: macos-latest
-            gradle_command: ./gradlew
             gradle_tasks: test -x jacocoTestReport
 
     runs-on: ${{ matrix.os }}
