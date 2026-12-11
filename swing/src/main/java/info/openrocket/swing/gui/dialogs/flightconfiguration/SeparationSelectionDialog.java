@@ -49,6 +49,7 @@ public class SeparationSelectionDialog extends JDialog {
 	private final JSlider altSlider;
 
 	private boolean isOverrideDefault;
+	private boolean defaultChanged;
 	
 	public SeparationSelectionDialog(Window parent, final Rocket rocket, final AxialStage stage, FlightConfigurationId id) {
 		super(parent, trans.get("edtmotorconfdlg.title.Selectseparationconf"), Dialog.ModalityType.APPLICATION_MODAL);
@@ -136,6 +137,7 @@ public class SeparationSelectionDialog extends JDialog {
 					newConfiguration.setSeparationDelay(0);
 				}
 				if (defaultButton.isSelected()) {
+					defaultChanged = true;
 					stage.getSeparationConfigurations().reset();
 					stage.getSeparationConfigurations().setDefault( newConfiguration);
 				} else {
@@ -180,5 +182,14 @@ public class SeparationSelectionDialog extends JDialog {
 	 */
 	public boolean isOverrideDefault() {
 		return isOverrideDefault;
+	}
+
+	/**
+	 * Returns true if OK applied the change to the default, which every flight configuration without
+	 * its own setting uses.
+	 * @return true if the default was changed.
+	 */
+	public boolean isDefaultChanged() {
+		return defaultChanged;
 	}
 }

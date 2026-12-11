@@ -49,6 +49,7 @@ public class DeploymentSelectionDialog extends JDialog {
 	private final JSlider altSlider;
 
 	private boolean isOverrideDefault;
+	private boolean defaultChanged;
 	
 	public DeploymentSelectionDialog(Window parent, final Rocket rocket, final FlightConfigurationId id, final RecoveryDevice component) {
 		super(parent, trans.get("edtmotorconfdlg.title.Selectdeploymentconf"), Dialog.ModalityType.APPLICATION_MODAL);
@@ -129,6 +130,7 @@ public class DeploymentSelectionDialog extends JDialog {
 			@Override
 			public void actionPerformed(ActionEvent e) {
 				if (defaultButton.isSelected()) {
+					defaultChanged = true;
 					component.getDeploymentConfigurations().setDefault(newConfiguration);
 				} else {
 					component.getDeploymentConfigurations().set(id, newConfiguration);
@@ -168,5 +170,14 @@ public class DeploymentSelectionDialog extends JDialog {
 	 */
 	public boolean isOverrideDefault() {
 		return isOverrideDefault;
+	}
+
+	/**
+	 * Returns true if OK applied the change to the default, which every flight configuration without
+	 * its own setting uses.
+	 * @return true if the default was changed.
+	 */
+	public boolean isDefaultChanged() {
+		return defaultChanged;
 	}
 }

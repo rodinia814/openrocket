@@ -223,7 +223,9 @@ public class RecoveryConfigurationPanel extends FlightConfigurablePanel<Recovery
 		}
 
 		if (update) {
-			fireTableDataChanged(ComponentChangeEvent.AERODYNAMIC_CHANGE, fcIds.toArray(new FlightConfigurationId[0]));
+			// A changed default applies to every configuration without its own setting
+			fireTableDataChanged(ComponentChangeEvent.AERODYNAMIC_CHANGE,
+					d.isDefaultChanged() ? null : fcIds.toArray(new FlightConfigurationId[0]));
 		} else {
 			table.requestFocusInWindow();
 		}
