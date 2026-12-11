@@ -171,7 +171,8 @@ public class ExtendedISAModel extends InterpolatingAtmosphericModel {
 			baseTemperature = STANDARD_TEMPERATURES.clone();
 			basePressure = new double[layer.length];
 			baseRelativeHumidity = new double[layer.length];
-			layer[0] = 0;
+			// The site's conditions are at its own altitude: sea level, or below it (Dead Sea, Death Valley)
+			layer[0] = geopotentialAltitude;
 			baseTemperature[0] = temperature;
 			basePressure[0] = pressure;
 			baseRelativeHumidity[0] = relativeHumidity;
@@ -245,6 +246,11 @@ public class ExtendedISAModel extends InterpolatingAtmosphericModel {
 	private double calculateRelativeHumidity(double altSource, double altTarget, double relativeHumiditySource) {
         // TODO: Implement changing humidity based on altitude.
 		return relativeHumiditySource;
+	}
+
+	@Override
+	protected double getMinAltitude() {
+		return Math.min(geopotentialToGeometric(layer[0]), 0);
 	}
 
 	@Override

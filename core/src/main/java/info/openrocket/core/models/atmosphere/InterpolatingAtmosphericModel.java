@@ -21,6 +21,8 @@ public abstract class InterpolatingAtmosphericModel implements AtmosphericModel 
 
 	/** Cache of pre-computed atmospheric conditions at each layer. */
 	private AtmosphericConditions[] levels = null;
+	/** Altitude of the lowest layer. */
+	private double minAltitude = 0;
 	private final Object lock = new Object();
 
 	/**
@@ -30,7 +32,7 @@ public abstract class InterpolatingAtmosphericModel implements AtmosphericModel 
 	 *
 	 * Process:
 	 * 1. If layers haven't been computed, compute them
-	 * 2. For altitudes below 0, return conditions at lowest layer
+	 * 2. For altitudes below the lowest layer (0 m, or a site below sea level), return conditions there
 	 * 3. For altitudes above max, return conditions at highest layer
 	 * 4. Otherwise, interpolate between nearest layers
 	 *
@@ -45,17 +47,17 @@ public abstract class InterpolatingAtmosphericModel implements AtmosphericModel 
 			}
 		}
 
-		if (altitude <= 0) {
+		if (altitude <= minAltitude) {
 			return levels[0];
 		}
 
 		int maxIndex = levels.length - 1;
-		if (altitude >= DELTA * maxIndex) {
+		if (altitude >= minAltitude + DELTA * maxIndex) {
 			return levels[maxIndex];
 		}
 
-		int lowerIndex = (int) Math.floor(altitude / DELTA);
-		double fraction = (altitude - lowerIndex * DELTA) / DELTA;
+		int lowerIndex = (int) Math.floor((altitude - minAltitude) / DELTA);
+		double fraction = (altitude - minAltitude - lowerIndex * DELTA) / DELTA;
 
 		AtmosphericConditions lower = levels[lowerIndex];
 		AtmosphericConditions upper = levels[lowerIndex + 1];
@@ -68,16 +70,27 @@ public abstract class InterpolatingAtmosphericModel implements AtmosphericModel 
 	}
 
 	/**
-	 * Compute atmospheric conditions at fixed intervals from 0 m up to the maximum altitude.
+	 * The lowest altitude of the model, where the layers start: 0 m, or the altitude of a launch site below sea
+	 * level. Conditions below it are those at it.
+	 *
+	 * @return the altitude in meters, 0 or negative
+	 */
+	protected double getMinAltitude() {
+		return 0;
+	}
+
+	/**
+	 * Compute atmospheric conditions at fixed intervals from the lowest altitude up to the maximum altitude.
 	 * @return Array of atmospheric conditions at each layer in DELTA intervals
 	 */
 	private AtmosphericConditions[] computeLayers() {
+		minAltitude = getMinAltitude();
 		double max = getMaxAltitude();
-		int size = (int) Math.ceil(max / DELTA);
+		int size = (int) Math.ceil((max - minAltitude) / DELTA);
 		AtmosphericConditions[] newLevels = new AtmosphericConditions[size];
 
 		for (int i = 0; i < size; i++) {
-			newLevels[i] = getExactConditions(i * DELTA);
+			newLevels[i] = getExactConditions(minAltitude + i * DELTA);
 		}
 		return newLevels;
 	}
