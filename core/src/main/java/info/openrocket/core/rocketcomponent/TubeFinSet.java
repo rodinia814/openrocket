@@ -322,12 +322,9 @@ public class TubeFinSet extends Tube implements AxialPositionable, BoxBounded, R
 			return inertia;
 		}
 
-		// translate each to the center of mass.
-		double totalInertia = 0.0;
-		for (int i = 0; i < fins; i++) {
-			totalInertia += inertia + MathUtil.pow2(this.axialOffset);
-		}
-		return totalInertia;
+		// Move the axis to the rocket axis with the parallel axis theorem. Each tube is at distance d from the
+		// axis; averaged over Iyy and Izz (as FinSet does) that adds d^2/2 per unit mass.
+		return inertia + MathUtil.pow2(getOuterRadius() + getBodyRadius()) / 2;
 	}
 
 	@Override
@@ -338,8 +335,10 @@ public class TubeFinSet extends Tube implements AxialPositionable, BoxBounded, R
 		if (fins == 1) {
 			return icentermass;
 		} else {
-			// Use parallel axis rule and multiply by number of fins.
-			return fins * (icentermass + MathUtil.pow2(getOuterRadius()) + getBodyRadius());
+			// Parallel axis theorem: each tube's center is at distance (outer radius + body radius) from the
+			// rocket axis. The unit inertia is per unit of the whole set's mass, so it is not multiplied by the
+			// number of fins.
+			return icentermass + MathUtil.pow2(getOuterRadius() + getBodyRadius());
 		}
 	}
 
