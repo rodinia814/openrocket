@@ -531,11 +531,12 @@ public class BasicEventSimulationEngine implements SimulationEngine {
 					}
 
 				// Queue an altitude event for every point in the thrust curve to set the RK4 simulation time
-				// steps
+				// steps. The curve's times are relative to the motor's ignition.
 				ThrustCurveMotor motor = (ThrustCurveMotor) motorState.getMotor();
 				double[] timePoints = motor.getTimePoints();
 				for (double point : timePoints) {
-					currentStatus.addEvent(new FlightEvent(FlightEvent.Type.ALTITUDE, point, event.getSource(), null));
+					currentStatus.addEvent(new FlightEvent(FlightEvent.Type.ALTITUDE, event.getTime() + point,
+							event.getSource(), null));
 				}
 
 				// and queue up the burnout for this motor, as well.

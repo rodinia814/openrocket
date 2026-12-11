@@ -669,6 +669,8 @@ public class ExampleFilesTest extends BaseTestCase {
 		if (previousInjector != null) {
 			Application.setInjector(previousInjector);
 		}
+		// The example injector is no longer installed: let a later setUp() build and install it again
+		initialized = false;
 	}
 
 	static Stream<Path> exampleOrkFiles() {
