@@ -584,14 +584,15 @@ public class MassCalculation {
 	 * @return freshly calculated Moment-of-Inertia matrix
 	 */
 	/* package-scope */ RigidBody calculateMomentOfInertia() {
-		double Ir=0, It=0;
+		double Ixx=0, Iyy=0, Izz=0;
 		for( final RigidBody eachLocal : this.bodies ){
 			final RigidBody eachGlobal = eachLocal.rebase( this.centerOfMass );
-			Ir += eachGlobal.Ixx;
-			It += eachGlobal.Iyy;
+			Ixx += eachGlobal.Ixx;
+			Iyy += eachGlobal.Iyy;
+			Izz += eachGlobal.Izz;
 		}
 		
-		return new RigidBody( centerOfMass, Ir, It, It );
+		return new RigidBody( centerOfMass, Ixx, Iyy, Izz );
 	}
 
 }
