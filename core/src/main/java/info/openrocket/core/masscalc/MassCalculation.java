@@ -372,10 +372,18 @@ public class MassCalculation {
 			// at the geometric value (see below).
 			final double componentGeometricMass = compCM.getWeight();
 			double inertiaMass = componentGeometricMass;
+			// Where this component's own inertia body sits, when not at compCM
+			CoordinateIF ownBodyCM = null;
 
 			if (component.isMassOverridden()) {
 				if (!component.isMassive()) {
 					compCM = children.getCM();
+				} else if (component.isSubcomponentsOverriddenMass() && children.getMass() > MIN_MASS) {
+					// The override is the mass of this component and its subcomponents together, so it is
+					// located at their combined CG, as is the rescaled inertia below. The component's own
+					// inertia body stays at its own CG.
+					ownBodyCM = compCM;
+					compCM = compCM.average(children.getCM());
 				}
 				compCM = compCM.setWeight(component.getOverrideMass());
 
@@ -405,6 +413,8 @@ public class MassCalculation {
 
 			if (component.isCGOverridden()) {
 				compCM = compCM.setX( compZero.getX() + component.getOverrideCGX() );
+				// The component's own body follows the overridden CG
+				ownBodyCM = null;
 
 				if (component.isSubcomponentsOverriddenCG()) {
 					children.setCM(children.getCM().setX(compCM.getX()));
@@ -421,7 +431,8 @@ public class MassCalculation {
 			
 			final double compIx = component.getRotationalUnitInertia() * inertiaMass;
 			final double compIt = component.getLongitudinalUnitInertia() * inertiaMass;
-			final RigidBody componentInertia = new RigidBody( compCM.setWeight(inertiaMass), compIx, compIt, compIt );
+			final CoordinateIF bodyCM = (ownBodyCM != null) ? ownBodyCM : compCM;
+			final RigidBody componentInertia = new RigidBody( bodyCM.setWeight(inertiaMass), compIx, compIt, compIt );
 			this.addInertia( componentInertia );
 			// // vvv DEBUG
 			// if( 0 < compCM.getWeight() ) {
