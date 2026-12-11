@@ -157,7 +157,9 @@ public class MassCalculatorTest extends BaseTestCase {
 		assertEquals(expCM, actualRocketDryCM, "Simple Rocket CM is incorrect: ");
 
 		double expMOIrot = 1.888136072268211E-5;
-		double expMOIlong = 1.7808603404853048E-4;
+		// The two centering rings, 0.035 m apart, are each 0.0175 m from their CG: + 1.4321 g * 0.0175^2
+		// (2 * pi * (0.0117^2 - 0.009^2) * 0.006 m * 680 kg/m^3 = 1.4321 g)
+		double expMOIlong = 1.7852460693405954E-4;
 
 		double actualMOIrot = actualStructure.getRotationalInertia();
 		double actualMOIlong = actualStructure.getLongitudinalInertia();
@@ -925,10 +927,12 @@ public class MassCalculatorTest extends BaseTestCase {
 					boosterBody.getName() + " Longitudinal MOI calculated incorrectly: ");
 
 			cc = boosters.getChild(1).getChild(0);
-			expInertia = 4.11444e-6;
+			// 4-ring cluster, tube spacing s = 0.03 m: M * ((Ro^2 + Ri^2)/2 + s^2/2), M = 0.0189061 kg
+			expInertia = 1.2622188e-5;
 			compInertia = cc.getRotationalInertia();
 			assertEquals(expInertia, compInertia, EPSILON, cc.getName() + " Rotational MOI calculated incorrectly: ");
-			expInertia = 3.75062e-5;
+			// M * ((3 (Ro^2 + Ri^2) + L^2)/12 + s^2/4): + 0.0189061 kg * 0.03^2 / 4
+			expInertia = 4.17601e-5;
 			compInertia = cc.getLongitudinalInertia();
 			assertEquals(expInertia, compInertia, EPSILON, cc.getName() + " Longitudinal MOI calculated incorrectly: ");
 
@@ -1179,7 +1183,10 @@ public class MassCalculatorTest extends BaseTestCase {
 
 		RigidBody spent = MassCalculator.calculateBurnout(config);
 
-		double expMOIRotational = 0.009193574474290651;
+		// Each booster's motor tubes are a 4-ring cluster with tube spacing s = 0.03 m (2 * 0.015 m outer radius,
+		// scale 1.0): each tube is s/sqrt(2) from the cluster axis, adding M * s^2/2 to the cluster's roll inertia
+		// (M = 0.0189061 kg for the four tubes). Two boosters: +1.70155e-5.
+		double expMOIRotational = 0.009210589968421024;
 		double boosterMOIRotational = spent.getRotationalInertia();
 		assertEquals(expMOIRotational, boosterMOIRotational, EPSILON, " Booster x-axis MOI is incorrect: ");
 
@@ -1187,7 +1194,10 @@ public class MassCalculatorTest extends BaseTestCase {
 		// Each motor's distance in z adds m * 0.015^2 to Iyy; previously the clusters' spread was only added to
 		// Ixx. (Spread along y adds to Izz, which is not reported separately.)
 		// Burnout: previous value + 8 * 0.064 kg * 0.015^2
-		double expMOI_tr = 0.057530660056883245;
+		// The booster motor tube clusters' spread in pitch: every tube is s/2 = 0.015 m from each transverse axis,
+		// adding M * s^2/4 per booster (M = 0.0189061 kg)
+		// + 2 * M * s^2/4
+		double expMOI_tr = 0.05753916780394844;
 		double boosterMOI_tr = spent.getLongitudinalInertia();
 		assertEquals(expMOI_tr, boosterMOI_tr, EPSILON, " Booster transverse MOI is incorrect: ");
 	}
@@ -1203,13 +1213,19 @@ public class MassCalculatorTest extends BaseTestCase {
 
 		RigidBody launchData = MassCalculator.calculateLaunch(config);
 
-		final double expIxx = 0.012254081474290652;
+		// Each booster's motor tubes are a 4-ring cluster with tube spacing s = 0.03 m (2 * 0.015 m outer radius,
+		// scale 1.0): each tube is s/sqrt(2) from the cluster axis, adding M * s^2/2 to the cluster's roll inertia
+		// (M = 0.0189061 kg for the four tubes). Two boosters: +1.70155e-5.
+		final double expIxx = 0.012271096968421023;
 		final double actIxx = launchData.getRotationalInertia();
 		// The 8 booster motors (two 4-ring clusters) are at z = +-0.015 m from the booster axes, which lie along y.
 		// Each motor's distance in z adds m * 0.015^2 to Iyy; previously the clusters' spread was only added to
 		// Ixx. (Spread along y adds to Izz, which is not reported separately.)
 		// Launch: previous value + 8 * 0.123 kg * 0.015^2
-		final double expIyy = 0.06385319384136365;
+		// The booster motor tube clusters' spread in pitch: every tube is s/2 = 0.015 m from each transverse axis,
+		// adding M * s^2/4 per booster (M = 0.0189061 kg)
+		// + 2 * M * s^2/4
+		final double expIyy = 0.06386170158842884;
 		final double actIyy = launchData.getLongitudinalInertia();
 
 		assertEquals(expIxx, actIxx, EPSILON, " Booster x-axis MOI is incorrect: ");
@@ -1253,7 +1269,11 @@ public class MassCalculatorTest extends BaseTestCase {
 		// subcomponents, the geometric inertia is rescaled to the overridden mass
 		// (scale = overrideMass / geometricMass); the values below reflect the
 		// mass-consistent inertia rather than the geometric-mass inertia.
-		double expMOI_axial = 0.004843421529808234;
+		// Each booster's motor tubes are a 4-ring cluster with tube spacing s = 0.03 m (2 * 0.015 m outer radius,
+		// scale 1.0): each tube is s/sqrt(2) from the cluster axis, adding M * s^2/2 to the cluster's roll inertia
+		// (M = 0.0189061 kg for the four tubes). Two boosters: +1.70155e-5.
+		// Rescaled with the rest of the booster set to the 0.5 kg override (scale 0.82459): +1.40309e-5
+		double expMOI_axial = 0.004857452409133856;
 		double boosterMOI_xx = burnout.getRotationalInertia();
 		assertEquals(expMOI_axial, boosterMOI_xx, EPSILON, " Booster x-axis MOI is incorrect: ");
 
@@ -1261,7 +1281,10 @@ public class MassCalculatorTest extends BaseTestCase {
 		// x = 5.92, which leaves its inertia about its own CG unchanged: this is the transverse MOI with the
 		// mass override alone. (The previous expectation, 14.662, was that value plus M*e^2 with e = 5.41 m:
 		// the inertia of the unmoved parts taken about the overridden CG.)
-		double expMOI_tr = 0.033674647484448;
+		// The booster motor tube clusters' spread in pitch: every tube is s/2 = 0.015 m from each transverse axis,
+		// adding M * s^2/4 per booster (M = 0.0189061 kg)
+		// rescaled by 0.82459: + 0.82459 * 2 * M * s^2/4
+		double expMOI_tr = 0.03368166292411108;
 		double boosterMOI_tr = burnout.getLongitudinalInertia();
 		assertEquals(expMOI_tr, boosterMOI_tr, EPSILON, " Booster transverse MOI is incorrect: ");
 	}
@@ -1311,11 +1334,15 @@ public class MassCalculatorTest extends BaseTestCase {
 		assertEquals(expCM, boosterCM, " Booster Launch CM is incorrect: ");
 
 		// Validate MOI
-		double expMOI_axial = 0.02493025354590946;
+		// The motor tubes' 0.213 kg override keeps the cluster's spread: two boosters, + 2 * 0.213 kg * 0.03^2 / 2
+		double expMOI_axial = 0.02512195354590946;
 		double boosterMOI_xx = boosterData.getRotationalInertia();
 		assertEquals(expMOI_axial, boosterMOI_xx, EPSILON, " Booster x-axis MOI is incorrect: ");
 
-		double expMOI_tr = 0.3488283595364345;
+		// The booster motor tube clusters' spread in pitch: every tube is s/2 = 0.015 m from each transverse axis,
+		// adding M * s^2/4 per booster (M = 0.0189061 kg)
+		// with the 0.213 kg tube override: + 2 * 0.213 kg * s^2/4
+		double expMOI_tr = 0.3489242095364345;
 		double boosterMOI_tr = boosterData.getLongitudinalInertia();
 		assertEquals(expMOI_tr, boosterMOI_tr, EPSILON, " Booster transverse MOI is incorrect: ");
 	}
@@ -1357,11 +1384,17 @@ public class MassCalculatorTest extends BaseTestCase {
 		assertEquals(expCM, structure.getCM(), " Booster Launch CM is incorrect: ");
 
 		// Validate MOI
-		final double expMOI_axial = 0.005873702474290652;
+		// Each booster's motor tubes are a 4-ring cluster with tube spacing s = 0.03 m (2 * 0.015 m outer radius,
+		// scale 1.0): each tube is s/sqrt(2) from the cluster axis, adding M * s^2/2 to the cluster's roll inertia
+		// (M = 0.0189061 kg for the four tubes). Two boosters: +1.70155e-5.
+		final double expMOI_axial = 0.005890717968421024;
 		double boosterMOI_xx = structure.getRotationalInertia();
 		assertEquals(expMOI_axial, boosterMOI_xx, EPSILON, " Booster x-axis MOI is incorrect: ");
 
-		final double expMOI_tr = 0.04063515705066886;
+		// The booster motor tube clusters' spread in pitch: every tube is s/2 = 0.015 m from each transverse axis,
+		// adding M * s^2/4 per booster (M = 0.0189061 kg)
+		// + 2 * M * s^2/4
+		final double expMOI_tr = 0.04064366479773405;
 		double boosterMOI_tr = structure.getLongitudinalInertia();
 		assertEquals(expMOI_tr, boosterMOI_tr, EPSILON, " Booster transverse MOI is incorrect: ");
 	}
