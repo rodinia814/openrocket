@@ -176,8 +176,10 @@ public class TubeFinSetCalc extends TubeCalc {
 		if (velocity < MathUtil.EPSILON) {
 			forces.setCrollDamp(0);
 		} else {
-			forces.setCrollDamp((bodyRadius + outerRadius) * conditions.getRollRate() / velocity * cna
-					/ conditions.getRefLength());
+			// As for the forcing: normal-force slope times the flow angle that rolling induces at the tubes,
+			// r * omega / V, times the moment arm r
+			final double r = bodyRadius + outerRadius;
+			forces.setCrollDamp(r * (r * conditions.getRollRate() / velocity) * cna / conditions.getRefLength());
 		}
 
 		forces.setCroll(forces.getCrollForce() - forces.getCrollDamp());
