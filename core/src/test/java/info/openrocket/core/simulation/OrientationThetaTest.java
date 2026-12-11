@@ -60,7 +60,10 @@ public class OrientationThetaTest {
 		FlightDataBranch branch = simulated().getSimulatedData().getBranch(0);
 		assertEquals(Math.PI / 2, branch.get(FlightDataType.TYPE_ORIENTATION_THETA).get(0), 1e-9,
 				"on a vertical guide the axis is 90 degrees above the horizon");
-		String label = FlightDataType.TYPE_ORIENTATION_THETA.getName();
+		// read from the English messages themselves: FlightDataType takes its names from whichever translator
+		// was installed when it was first loaded, which depends on the tests run before
+		String label = java.util.ResourceBundle.getBundle("l10n.messages", java.util.Locale.ROOT)
+				.getString("FlightDataType.TYPE_ORIENTATION_THETA");
 		assertTrue(label.contains("elevation") && !label.contains("zenith"), label);
 	}
 
