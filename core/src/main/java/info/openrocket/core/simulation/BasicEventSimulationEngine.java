@@ -236,6 +236,8 @@ public class BasicEventSimulationEngine implements SimulationEngine {
 				// Take the step
 				double oldAlt = currentStatus.getRocketPosition().getZ();
 				double oldVz = currentStatus.getRocketVelocity().getZ();
+				final double oldTime = currentStatus.getSimulationTime();
+				final double oldDistance = currentStatus.getRocketPosition().sub(origin).length();
 				
 				if (SimulationListenerHelper.firePreStep(currentStatus)) {
 					// Step at most to the next event
@@ -298,11 +300,16 @@ public class BasicEventSimulationEngine implements SimulationEngine {
 					
 				}
 				
-				// Check for launch guide clearance
-				if (currentStatus.isLiftoff() &&
-						!currentStatus.isLaunchRodCleared() &&
-						relativePosition.length() > currentStatus.getSimulationConditions().getLaunchRodLength()) {
-					currentStatus.addEvent(new FlightEvent(FlightEvent.Type.LAUNCHROD, currentStatus.getSimulationTime(), null));
+				// Check for launch guide clearance: the instant the guide's length has been travelled, interpolated
+				// within the step
+				final double rodLength = currentStatus.getSimulationConditions().getLaunchRodLength();
+				final double distance = relativePosition.length();
+				if (currentStatus.isLiftoff() && !currentStatus.isLaunchRodCleared() && distance > rodLength) {
+					double clearanceTime = currentStatus.getSimulationTime();
+					if (oldDistance < rodLength) {
+						clearanceTime = oldTime + (clearanceTime - oldTime) * (rodLength - oldDistance) / (distance - oldDistance);
+					}
+					currentStatus.addEvent(new FlightEvent(FlightEvent.Type.LAUNCHROD, clearanceTime, null));
 				}
 				
 				

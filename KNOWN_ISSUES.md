@@ -104,6 +104,23 @@ A curve point closer than that to the previous step end is stepped over rather t
 
 **What a fix would need:** allowing shorter steps for thrust-curve corners, at the cost of more steps per flight.
 
+## Simulation: launch guide clearance uses the full guide length
+
+**What:** The rocket is taken to leave the guide when it has travelled the launch rod length set in the simulation
+options. Where the launch lugs or rail buttons sit on the rocket is not considered, so a rocket whose aft guide is
+well forward of its tail is held on the guide too long, and the reported velocity off the rod is too high (8% for the
+simple lugged example in the backlog's measurement). A lug-corrected length is already computed
+(`SimulationStatus.effectiveLaunchRodLength`) but not used; rail buttons are not considered at all.
+
+**Affects:** The velocity off the rod and, slightly, the early trajectory of any rocket whose aft guide is not at
+its tail.
+
+**What a fix would need:** decisions on the model: whether the rocket is launched from a rod, a rail or a tower
+(a lugged rocket may fly from a tower, so the guides cannot be applied unconditionally, and there is no input for
+the launcher type yet), and which guide ends the guidance (the aft-most one, or, as upstream feature request
+`#2507` proposes, the second from the bottom). Then the length would be used for clearance and for the on-guide
+step limit in `AbstractRKSimulationStepper`.
+
 ## Files: mass components saved by older versions
 
 **What:** Older versions (upstream issue `#3398`, fixed here) saved an overridden mass component's override as its
