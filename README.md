@@ -29,6 +29,7 @@
 - A simulation extension or listener that changes a component during the flight, like the RollControl example turning its fins, is now flown with that change: the fins are placed where the change puts them, and the mass, CG and inertia follow it, instead of staying as they were at launch.
 - Setting a deployment, separation or ignition default in the flight configuration panels now marks the simulations of every configuration that uses the default as outdated, not just the selected one's.
 - Showing all stages at once, as printing the design report does, now marks the configuration's simulations as outdated and updates its length.
+- A motor's thrust curve embedded in a saved design is written in full, so a design whose motor is not in the motor database (such as Estes A10) keeps it on loading instead of losing it.
 
 **Corrections from a physics and output audit**
 
