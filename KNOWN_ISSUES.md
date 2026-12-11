@@ -133,22 +133,37 @@ A curve point closer than that to the previous step end is stepped over rather t
 
 **What a fix would need:** allowing shorter steps for thrust-curve corners, at the cost of more steps per flight.
 
-## Simulation: launch guide clearance uses the full guide length
+## Simulation: launch guide clearance uses the length entered
 
 **What:** The rocket is taken to leave the guide when it has travelled the launch rod length set in the simulation
-options. Where the launch lugs or rail buttons sit on the rocket is not considered, so a rocket whose aft guide is
-well forward of its tail is held on the guide too long, and the reported velocity off the rod is too high (8% for the
-simple lugged example in the backlog's measurement). A lug-corrected length is already computed
-(`SimulationStatus.effectiveLaunchRodLength`) but not used; rail buttons are not considered at all.
+options, as from a tower. On a rod or rail the rocket is released earlier, when its aft-most launch lug or rail
+button passes the top, so with the physical rod length entered the velocity off the rod is overstated (8% for the
+simple lugged example in the backlog's measurement). The simulation editor now shows, below the rod length, how far
+the aft-most guide is above the tail and the shorter length at which the rocket would leave a rod or rail of the
+length entered; entering that length gives the right clearance.
 
-**Affects:** The velocity off the rod and, slightly, the early trajectory of any rocket whose aft guide is not at
-its tail.
+**Why not automatic:** applying it needs to know the launcher (a rocket with lugs or buttons may fly from a tower),
+which would mean a new per-simulation setting in the `.ork` file, and a choice of which guide ends the guidance (the
+aft-most one, as reported here, or, as upstream feature request
+[#2507](https://github.com/openrocket/openrocket/issues/2507) proposes, the second from the bottom, after which the
+rocket can pivot about the last guide).
 
-**What a fix would need:** decisions on the model: whether the rocket is launched from a rod, a rail or a tower
-(a lugged rocket may fly from a tower, so the guides cannot be applied unconditionally, and there is no input for
-the launcher type yet), and which guide ends the guidance (the aft-most one, or, as upstream feature request
-[#2507](https://github.com/openrocket/openrocket/issues/2507) proposes, the second from the bottom). Then the length would be used for clearance and for the on-guide
-step limit in `AbstractRKSimulationStepper`.
+## Simulation: the random seed of a stored result is not always saved
+
+**What:** A simulation's random seed (wind turbulence) is saved in the `.ork` file only when one is set; otherwise a
+new seed is drawn for every run and not recorded, so a stored result cannot always be reproduced exactly (rerunning the backlog's example moved apogee by 0.074 m, 0.15%).
+
+**Why not changed:** recording it would add to the `.ork` file structure, which this fork does not change.
+
+## Listeners: a mass supplied by a simulation listener is counted twice
+
+**What:** The simulator asks the mass listener hooks twice for every evaluation, once for the structure and once for
+the motors, without saying which, and adds the answers. A listener that supplies the whole rocket's mass is therefore
+counted twice. Only custom listeners that override mass are affected; the contract is documented in the simulation
+extensions guide.
+
+**What a fix would need:** a structure/motor argument for the hooks, which changes the listener interface that
+plugins implement.
 
 ## Files: mass components saved by older versions
 

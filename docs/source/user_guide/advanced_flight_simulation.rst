@@ -168,7 +168,11 @@ In the screen shown below, you can set parameters (and units) for wind, and for 
 affect your rocket's ascent velocity, as well as the local `Speed of Sound <https://en.wikipedia.org/wiki/Speed_of_sound>`__.
 
 This is also the panel where you can set the length of your launch rod or rail. This length will affect whether your
-simulation *passes or fails*, when it's evaluated for minimum speed off the rod.
+simulation *passes or fails*, when it's evaluated for minimum speed off the rod. The simulation releases the rocket
+when it has travelled this length, as from a tower. On a rod or rail the rocket is released earlier, when its aft-most
+launch lug or rail button passes the top. If the rocket has launch lugs or rail buttons, a note below the length says
+how far the aft-most one is above the tail and after what travel the rocket would leave a rod or rail of the length
+entered; enter that shorter length when flying from a rod or rail.
 
 .. figure:: /img/user_guide/advanced_flight_simulation/EditSimulationLaunchCond.png
    :width: 800 px
