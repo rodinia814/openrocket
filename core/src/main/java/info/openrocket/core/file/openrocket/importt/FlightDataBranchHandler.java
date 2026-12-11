@@ -1,5 +1,6 @@
 package info.openrocket.core.file.openrocket.importt;
 
+import java.util.Set;
 import java.util.HashMap;
 import java.util.UUID;
 
@@ -69,6 +70,23 @@ class FlightDataBranchHandler extends AbstractElementHandler {
 		branch.setOptimumAltitude(optimumAltitude);
 	}
 	
+	/** Former names of {@link FlightDataType#TYPE_ORIENTATION_THETA}, in every language, from files saved by name. */
+	private static final Set<String> LEGACY_ORIENTATION_THETA_NAMES = Set.of(
+			"Vertical orientation (zenith)",
+			"(\u0627\u0644\u0630\u0631\u0648\u0629) \u0627\u0644\u0625\u062a\u062c\u0627\u0647 \u0627\u0644\u0639\u0645\u0648\u062f\u064a",
+			"Svisl\u00e1 orientace (zenit)",
+			"Orientaci\u00f3n vertical (cenit)",
+			"\u5782\u76f4\u65b9\u5411\uff08\u5929\u9802\u89d2\uff09",
+			"Orientacja pionowa (zenit)",
+			"Orienta\u00e7\u00e3o vertical (z\u00eanite)",
+			"\u0412\u0435\u0440\u0442\u0438\u043a\u0430\u043b\u044c\u043d\u0430\u044f \u043e\u0440\u0438\u0435\u043d\u0442\u0430\u0446\u0438\u044f (\u0437\u0435\u043d\u0438\u0442)",
+			"Orientazione verticale (zenith)",
+			"Orientation verticale (z\u00e9nith)",
+			"Verticale orientatie (zenit)",
+			"\u5782\u76f4\u65b9\u5411 (\u5929\u9876\u89d2)",
+			"\u0412\u0435\u0440\u0442\u0438\u043a\u0430\u043b\u044c\u043d\u0430 \u043e\u0440\u0456\u0454\u043d\u0442\u0430\u0446\u0456\u044f (\u0437\u0435\u043d\u0456\u0442)",
+			"\u5782\u76f4\u65b9\u5411 (\u5929\u9802\u89d2)");
+
 	// Find the full flight data type given the value stored in the XML file.
 	// Note: this way of doing it requires that custom expressions always come before flight data in the file,
 	// not the nicest but this is always the case anyway.
@@ -105,6 +123,11 @@ class FlightDataBranchHandler extends AbstractElementHandler {
 			case "Roll rate":                  return FlightDataType.TYPE_ROLL_RATE;
 			case "Pitch rate":                 return FlightDataType.TYPE_PITCH_RATE;
 			case "Yaw rate":                   return FlightDataType.TYPE_YAW_RATE;
+		}
+
+		// 4b. The elevation angle was labelled "zenith" in all languages until it was relabelled
+		if (LEGACY_ORIENTATION_THETA_NAMES.contains(name)) {
+			return FlightDataType.TYPE_ORIENTATION_THETA;
 		}
 
 		// 5. Look in custom expressions
