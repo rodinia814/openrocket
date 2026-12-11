@@ -75,6 +75,23 @@ following groups:
 - **Simulation Information**: Variables related to the simulation information (e.g. simulation time step)
 - **Custom**: *(User-defined parameters)*
 
+A few variables need a note on exactly what they hold, especially if you compare them with flight recorder or IMU data:
+
+- **Vertical orientation (elevation)** is the angle of the rocket's axis above the horizon: 90° on a vertical launch
+  rail, 0° when the rocket is horizontal. **Lateral orientation (azimuth)** and **Lateral direction** are compass
+  bearings, measured clockwise from north.
+- The **body-frame accelerations** are the rocket's acceleration (its change of velocity, gravity included) expressed
+  along the rocket's own axes: Z along the axis towards the nose, with pitch about Y and yaw about X. They are not
+  what an accelerometer reads: an accelerometer measures this acceleration minus gravity, so on the launch pad it
+  reads +1 g along the axis where this value is 0.
+- Under a parachute or streamer, and while tumbling, the simulation follows the rocket's path but not its attitude.
+  The pitch, yaw and roll rates, angle of attack, orientation and body-frame accelerations are then left empty rather
+  than showing the last known attitude.
+- In every flight the simulation adds a small random amount (up to ±0.0005) to the pitch and yaw moment coefficients,
+  so that a perfectly symmetric rocket does not fly unrealistically straight.
+- The "large angle of attack" warning is issued above 17.5°. This is only a warning threshold: the fin aerodynamics
+  take the fins to stall at 20°.
+
 
 
 
