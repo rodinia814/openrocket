@@ -84,6 +84,9 @@ public class FlightConfiguration implements FlightConfigurableParameter<FlightCo
 	private ModID refLengthModID = ModID.INVALID;
 	private double cachedRefLength = -1;
 
+	// The rocket's modification ID the active instances were last computed at
+	private ModID instancesModID = ModID.INVALID;
+
 	private ModID modID = ModID.ZERO;
 
 	/**
@@ -411,6 +414,7 @@ public class FlightConfiguration implements FlightConfigurableParameter<FlightCo
 	}
 
 	public InstanceMap getActiveInstances() {
+		refreshInstancesIfRocketChanged();
 		return activeInstances;
 	}
 
@@ -424,7 +428,18 @@ public class FlightConfiguration implements FlightConfigurableParameter<FlightCo
 	 *         present in {@link #getActiveInstances()}.
 	 */
 	public InstanceMap getExtraRenderInstances() {
+		refreshInstancesIfRocketChanged();
 		return extraRenderInstances;
+	}
+
+	/**
+	 * The rocket updates only its own configurations when a component changes, so a configuration it does not hold
+	 * (a clone, like the one a simulation flies) would otherwise keep instances placed as they were before the change.
+	 */
+	private void refreshInstancesIfRocketChanged() {
+		if (rocket.getModID() != instancesModID) {
+			updateActiveInstances();
+		}
 	}
 
 	/*
@@ -435,6 +450,7 @@ public class FlightConfiguration implements FlightConfigurableParameter<FlightCo
 	 * ONLY WHEN READY / MATURE!
 	 */
 	private void updateActiveInstances() {
+		instancesModID = rocket.getModID();
 		activeInstances.clear();
 		extraRenderInstances.clear();
 		getActiveContextListAt(this.rocket, activeInstances, Transformation.IDENTITY);
