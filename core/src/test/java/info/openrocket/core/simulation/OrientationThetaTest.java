@@ -70,7 +70,7 @@ public class OrientationThetaTest {
 	/** Files saved before columns were stored by key name them in the language they were saved in. */
 	@ParameterizedTest
 	@ValueSource(strings = { "Vertical orientation (zenith)", "Orientation verticale (zénith)",
-			"垂直方向（天頂角）" })
+			"\u5782\u76F4\u65B9\u5411\uFF08\u5929\u9802\u89D2\uFF09" /* Japanese */ })
 	public void testFormerNameLoadsAsTheta(String formerName) throws Exception {
 		OpenRocketDocument doc = new GeneralRocketLoader(new File(FILE)).load();
 		doc.getSimulations().get(0).simulate();
