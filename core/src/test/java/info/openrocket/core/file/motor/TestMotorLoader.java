@@ -14,6 +14,7 @@ import java.util.List;
 
 import info.openrocket.core.motor.Manufacturer;
 import info.openrocket.core.motor.Motor;
+import info.openrocket.core.motor.MotorDigest;
 import info.openrocket.core.motor.ThrustCurveMotor;
 import info.openrocket.core.util.Coordinate;
 import info.openrocket.core.util.CoordinateIF;
@@ -113,6 +114,40 @@ public class TestMotorLoader {
 			assertEquals(original.getThrustPoints()[i], loaded.getThrustPoints()[i], 1e-3,
 					"Thrust mismatch at point " + i);
 		}
+	}
+
+	/**
+	 * A thrust curve embedded in a design must still match the digest it is stored under, or a motor that is not
+	 * in the database cannot be loaded from the design. The masses here sit near the digest's 0.1 g rounding steps
+	 * (as Estes A10 data does), and the thrust and mass reach 10 kN and 10 kg.
+	 */
+	@Test
+	public void testRockSimMotorWriterKeepsDigest() throws IOException {
+		ThrustCurveMotor original = new ThrustCurveMotor.Builder()
+				.setManufacturer(Manufacturer.getManufacturer("Estes"))
+				.setDesignation("A10")
+				.setMotorType(Motor.Type.SINGLE)
+				.setStandardDelays(new double[] { 3 })
+				.setDiameter(0.013)
+				.setLength(0.045)
+				.setTimePoints(new double[] { 0, 0.016, 0.5, 1.0 })
+				.setThrustPoints(new double[] { 0, 12345.6789, 0.4924999, 0 })
+				.setCGPoints(new CoordinateIF[] {
+						new Coordinate(0.0225, 0, 0, 12.3456789),
+						new Coordinate(0.0225, 0, 0, 0.006649851458135445),
+						new Coordinate(0.0225, 0, 0, 0.006149998989511125),
+						new Coordinate(0.0225, 0, 0, 0.0047)
+				})
+				.build();
+		String digest = MotorDigest.digestMotor(original);
+
+		String rseContent = new RockSimMotorWriter().write(original);
+		List<ThrustCurveMotor.Builder> motors = new RockSimMotorLoader()
+				.load(new ByteArrayInputStream(rseContent.getBytes(StandardCharsets.UTF_8)), digest + ".rse");
+		assertEquals(1, motors.size());
+
+		assertTrue(MotorDigest.isDigestCompatible(motors.get(0).build(), digest),
+				"Written thrust curve no longer matches its digest:\n" + rseContent);
 	}
 
 	@Test
