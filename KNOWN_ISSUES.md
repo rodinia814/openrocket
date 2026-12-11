@@ -82,6 +82,20 @@ missing moment arm has been fixed (backlog AE-6); this question is separate.
 **What a fix would need:** the source or derivation of the tube fin normal-force model, and reference data (wind
 tunnel or published results) for 3-, 4- and 6-tube sets.
 
+## Aerodynamics: tube fins add no pitch or yaw damping
+
+**What:** The pitch and yaw damping moment (technical documentation, "Pitch damping moment") has a term for the body
+and one for flat fins, 0.6 N A_fin xi^3 with N capped at 4 because fins seen edge-on meet no crossflow. Tube fins
+are not flat fins and get no term, so a rocket stabilised by tube fins is damped by its body alone.
+
+**Affects:** The rate at which pitch oscillations die out near apogee. Adding a plausible term changed no measured
+flight result (backlog AE-2), since the damping is significant only at very low speed.
+
+**What a fix would need:** a model for a tube in crossflow: whether to treat each tube as a cylinder (C_D about 1.1
+on its projected area 2 R L, as the documentation does for the body) or as a flat fin of that area, and how many
+tubes count as exposed, since a tube presents the same face from every direction but may be shaded by the body and
+by the other tubes.
+
 ## Aerodynamics: subsonic pressure drag of stubby tangent nose cones
 
 **What:** For nose cones that meet the body tangentially (Haack, ellipsoid, tangent ogive), the documented model gives
