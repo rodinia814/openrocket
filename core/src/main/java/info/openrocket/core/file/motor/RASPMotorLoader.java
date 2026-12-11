@@ -10,6 +10,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+import info.openrocket.core.motor.MotorDelays;
 import info.openrocket.core.motor.Manufacturer;
 import info.openrocket.core.motor.Motor;
 import info.openrocket.core.motor.MotorDigest;
@@ -110,23 +111,10 @@ public class RASPMotorLoader extends AbstractMotorLoader {
 				diameter = Double.parseDouble(pieces[1]) / 1000.0;
 				length = Double.parseDouble(pieces[2]) / 1000.0;
 
-				if (pieces[3].equalsIgnoreCase("None")) {
-
-				} else {
-					buf = split(pieces[3], "[-,]+");
-					for (String s : buf) {
-						if (s.equalsIgnoreCase("P") ||
-								s.equalsIgnoreCase("plugged")) {
-							delays.add(Motor.PLUGGED_DELAY);
-						} else if (s.matches("[0-9]+")) {
-							// Many RASP files have "100" as an only delay
-							double d = Double.parseDouble(s);
-							if (d < 99)
-								delays.add(d);
-						}
-					}
-					Collections.sort(delays);
+				for (double d : MotorDelays.parse(pieces[3])) {
+					delays.add(d);
 				}
+				Collections.sort(delays);
 
 				propW = Double.parseDouble(pieces[4]);
 				totalW = Double.parseDouble(pieces[5]);
