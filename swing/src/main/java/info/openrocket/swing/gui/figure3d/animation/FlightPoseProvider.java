@@ -16,13 +16,13 @@ import java.util.List;
 public final class FlightPoseProvider implements PoseProvider {
 	private final double[] t;
 	private final double[] east, north, alt;
-	private final double[] thetaZenith;     // optional
-	private final double[] phiAzimuth;      // optional
+	private final double[] thetaElevation;     // optional
+	private final double[] phiBearing;      // optional
 
 	private FlightPoseProvider(double[] t, double[] east, double[] north, double[] alt,
-							   double[] thetaZenith, double[] phiAzimuth) {
+							   double[] thetaElevation, double[] phiBearing) {
 		this.t = t; this.east = east; this.north = north; this.alt = alt;
-		this.thetaZenith = thetaZenith; this.phiAzimuth = phiAzimuth;
+		this.thetaElevation = thetaElevation; this.phiBearing = phiBearing;
 	}
 
 	// ---------- Factory ----------
@@ -37,15 +37,15 @@ public final class FlightPoseProvider implements PoseProvider {
 
 		if (eastL == null || northL == null) {
 			List<Double> rXY  = branch.get(FlightDataType.TYPE_POSITION_XY);
-			List<Double> dirL = branch.get(FlightDataType.TYPE_POSITION_DIRECTION); // azimuth from east, radians
+			List<Double> dirL = branch.get(FlightDataType.TYPE_POSITION_DIRECTION); // bearing from north, radians
 			if (rXY != null && dirL != null) {
 				eastL  = new ArrayList<>(rXY.size());
 				northL = new ArrayList<>(rXY.size());
 				for (int i = 0; i < Math.min(rXY.size(), dirL.size()); i++) {
 					double r = nz(rXY.get(i));
-					double th = nz(dirL.get(i)); // measured from east CCW -> engine x/z mapping below
-					eastL.add(r * Math.cos(th));
-					northL.add(r * Math.sin(th));
+					double bearing = nz(dirL.get(i)); // atan2(east, north), clockwise from north
+					eastL.add(r * Math.sin(bearing));
+					northL.add(r * Math.cos(bearing));
 				}
 			}
 		}
@@ -58,8 +58,8 @@ public final class FlightPoseProvider implements PoseProvider {
 		if (altL == null) throw new IllegalArgumentException("FlightDataBranch lacks altitude channel");
 
 		// Optional orientation
-		List<Double> thetaL = branch.get(FlightDataType.TYPE_ORIENTATION_THETA); // 0 = up
-		List<Double> phiL   = branch.get(FlightDataType.TYPE_ORIENTATION_PHI);   // azimuth from east, CCW
+		List<Double> thetaL = branch.get(FlightDataType.TYPE_ORIENTATION_THETA); // elevation, pi/2 = up
+		List<Double> phiL   = branch.get(FlightDataType.TYPE_ORIENTATION_PHI);   // bearing from north, clockwise
 
 		// Length align (defensive)
 		int n = minLen(tL, eastL, northL, altL);
@@ -87,14 +87,14 @@ public final class FlightPoseProvider implements PoseProvider {
 
 	@Override
 	public Quaternionf getOrientation(double time) {
-		// Preferred: explicit zenith/azimuth
-		if (thetaZenith != null && phiAzimuth != null) {
-			float th = sample(t, thetaZenith, time); // 0 = up (+Y)
-			float ph = sample(t, phiAzimuth,  time); // 0 = +X (east), CCW towards +Z in OR -> -Z in engine
-			Vector3f horiz = new Vector3f((float)Math.cos(ph), 0f, (float)-Math.sin(ph)); // -Z for engine
-			Vector3f dir = new Vector3f(horiz).mul((float)Math.sin(th))
-					.add(0f, (float)Math.cos(th), 0f)
-					.normalize();
+		// Preferred: the recorded orientation (elevation and bearing, as SimulationStatus computes them)
+		if (thetaElevation != null && phiBearing != null) {
+			float el = sample(t, thetaElevation, time); // angle above the horizon
+			float br = sample(t, phiBearing,  time);    // clockwise from north
+			float horizontal = (float) Math.cos(el);
+			// east, up, -north in engine axes
+			Vector3f dir = new Vector3f(horizontal * (float) Math.sin(br), (float) Math.sin(el),
+					-horizontal * (float) Math.cos(br)).normalize();
 			return new Quaternionf().rotateTo(new Vector3f(0,1,0), dir);
 		}
 
