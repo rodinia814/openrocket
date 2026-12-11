@@ -49,6 +49,9 @@ public class GeneralUnit extends Unit {
 
 	@Override
 	public double round(double value) {
+		if (Double.isInfinite(value)) {
+			return value;
+		}
 		if (value < decimalLimit) {
 			// Round to closest 1/decimalRounding
 			return Math.rint(value * decimalRounding) / decimalRounding;
