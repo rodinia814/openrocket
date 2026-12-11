@@ -135,6 +135,32 @@ public class FlightConfigurationTest {
 	}
 
 	/**
+	 * Activating or clearing all stages at once must update everything keyed on the configuration:
+	 * its modification ID and its cached bounds.
+	 */
+	@Test
+	public void testSetAllStagesUpdatesCaches() {
+		Rocket rkt = TestRockets.makeBeta();
+		FlightConfiguration config = rkt.getSelectedConfiguration();
+		config.setAllStages();
+		final double fullLength = config.getLengthAerodynamic();
+
+		config.clearStage(1);
+		final double sustainerLength = config.getLengthAerodynamic();
+		assertTrue(sustainerLength < fullLength - EPSILON, "precondition: clearing the booster shortens the rocket");
+
+		ModID before = config.getModID();
+		config.setAllStages();
+		assertNotEquals(before, config.getModID(), "activating all stages must change the configuration's modID");
+		assertEquals(fullLength, config.getLengthAerodynamic(), EPSILON, "length must include the booster again");
+
+		before = config.getModID();
+		config.clearAllStages();
+		assertNotEquals(before, config.getModID(), "clearing all stages must change the configuration's modID");
+		assertEquals(0, config.getLengthAerodynamic(), EPSILON, "a configuration with no stages has no length");
+	}
+
+	/**
 	 * Test flight configuration ID methods
 	 */
 	@Test
