@@ -148,7 +148,7 @@ public class MassCalculation {
 	}
 	
 	public double getLongitudinalInertia() {
-		return this.inertia.Iyy;
+		return this.inertia.getLongitudinalInertia();
 	}
 	
 	public double getRotationalInertia() {

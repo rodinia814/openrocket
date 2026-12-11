@@ -159,7 +159,9 @@ public class MassCalculatorTest extends BaseTestCase {
 		double expMOIrot = 1.888136072268211E-5;
 		// The two centering rings, 0.035 m apart, are each 0.0175 m from their CG: + 1.4321 g * 0.0175^2
 		// (2 * pi * (0.0117^2 - 0.009^2) * 0.006 m * 680 kg/m^3 = 1.4321 g)
-		double expMOIlong = 1.7852460693405954E-4;
+		// Pitch/yaw inertia is the mean of Iyy and Izz: the launch lug (0.534 g, 0.015 m off the axis along y, as
+		// the CG y above implies) adds m * d^2 * (1 - m/M) to Izz only, so half of it here: + 5.8813e-8
+		double expMOIlong = 1.785834199798073E-4;
 
 		double actualMOIrot = actualStructure.getRotationalInertia();
 		double actualMOIlong = actualStructure.getLongitudinalInertia();
@@ -1197,7 +1199,9 @@ public class MassCalculatorTest extends BaseTestCase {
 		// The booster motor tube clusters' spread in pitch: every tube is s/2 = 0.015 m from each transverse axis,
 		// adding M * s^2/4 per booster (M = 0.0189061 kg)
 		// + 2 * M * s^2/4
-		double expMOI_tr = 0.05753916780394844;
+		// Pitch/yaw inertia is the mean of Iyy and Izz. The two boosters lie along y at +-0.077 m, which adds
+		// M * 0.077^2 to Izz but not to Iyy: (Iyy + Izz)/2 = Iyy + M * 0.077^2 / 2, M = 1.1183588 kg (structure + 8 * 0.064 kg casings)
+		double expMOI_tr = 0.06085454244845367;
 		double boosterMOI_tr = spent.getLongitudinalInertia();
 		assertEquals(expMOI_tr, boosterMOI_tr, EPSILON, " Booster transverse MOI is incorrect: ");
 	}
@@ -1225,7 +1229,9 @@ public class MassCalculatorTest extends BaseTestCase {
 		// The booster motor tube clusters' spread in pitch: every tube is s/2 = 0.015 m from each transverse axis,
 		// adding M * s^2/4 per booster (M = 0.0189061 kg)
 		// + 2 * M * s^2/4
-		final double expIyy = 0.06386170158842884;
+		// Pitch/yaw inertia is the mean of Iyy and Izz. The two boosters lie along y at +-0.077 m, which adds
+		// M * 0.077^2 to Izz but not to Iyy: (Iyy + Izz)/2 = Iyy + M * 0.077^2 / 2, M = 1.5903588 kg (structure + 8 * 0.123 kg motors)
+		final double expIyy = 0.06857632023293408;
 		final double actIyy = launchData.getLongitudinalInertia();
 
 		assertEquals(expIxx, actIxx, EPSILON, " Booster x-axis MOI is incorrect: ");
@@ -1284,7 +1290,9 @@ public class MassCalculatorTest extends BaseTestCase {
 		// The booster motor tube clusters' spread in pitch: every tube is s/2 = 0.015 m from each transverse axis,
 		// adding M * s^2/4 per booster (M = 0.0189061 kg)
 		// rescaled by 0.82459: + 0.82459 * 2 * M * s^2/4
-		double expMOI_tr = 0.03368166292411108;
+		// Pitch/yaw inertia is the mean of Iyy and Izz. The two boosters lie along y at +-0.077 m, which adds
+		// M * 0.077^2 to Izz but not to Iyy: (Iyy + Izz)/2 = Iyy + M * 0.077^2 / 2, M = 0.5 kg (override)
+		double expMOI_tr = 0.035163912924111085;
 		double boosterMOI_tr = burnout.getLongitudinalInertia();
 		assertEquals(expMOI_tr, boosterMOI_tr, EPSILON, " Booster transverse MOI is incorrect: ");
 	}
@@ -1342,7 +1350,9 @@ public class MassCalculatorTest extends BaseTestCase {
 		// The booster motor tube clusters' spread in pitch: every tube is s/2 = 0.015 m from each transverse axis,
 		// adding M * s^2/4 per booster (M = 0.0189061 kg)
 		// with the 0.213 kg tube override: + 2 * 0.213 kg * s^2/4
-		double expMOI_tr = 0.3489242095364345;
+		// Pitch/yaw inertia is the mean of Iyy and Izz. The two boosters lie along y at +-0.077 m, which adds
+		// M * 0.077^2 to Izz but not to Iyy: (Iyy + Izz)/2 = Iyy + M * 0.077^2 / 2, M = 3.3565872 kg
+		double expMOI_tr = 0.3588748122908345;
 		double boosterMOI_tr = boosterData.getLongitudinalInertia();
 		assertEquals(expMOI_tr, boosterMOI_tr, EPSILON, " Booster transverse MOI is incorrect: ");
 	}
@@ -1394,7 +1404,9 @@ public class MassCalculatorTest extends BaseTestCase {
 		// The booster motor tube clusters' spread in pitch: every tube is s/2 = 0.015 m from each transverse axis,
 		// adding M * s^2/4 per booster (M = 0.0189061 kg)
 		// + 2 * M * s^2/4
-		final double expMOI_tr = 0.04064366479773405;
+		// Pitch/yaw inertia is the mean of Iyy and Izz. The two boosters lie along y at +-0.077 m, which adds
+		// M * 0.077^2 to Izz but not to Iyy: (Iyy + Izz)/2 = Iyy + M * 0.077^2 / 2, M = 0.6063588 kg (structure)
+		final double expMOI_tr = 0.04244121544223929;
 		double boosterMOI_tr = structure.getLongitudinalInertia();
 		assertEquals(expMOI_tr, boosterMOI_tr, EPSILON, " Booster transverse MOI is incorrect: ");
 	}

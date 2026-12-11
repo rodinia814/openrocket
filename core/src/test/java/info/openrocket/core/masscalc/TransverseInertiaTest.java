@@ -68,4 +68,21 @@ public class TransverseInertiaTest extends BaseTestCase {
 		assertEquals(alongY.getIzz(), alongZ.getIyy(), EPS);
 		assertEquals(alongY.getIxx(), alongZ.getIxx(), EPS);
 	}
+
+	/**
+	 * The single transverse inertia used for pitch and yaw is the mean of Iyy and Izz, so it does not depend on
+	 * the direction of an off-axis mass; it used to be Iyy alone.
+	 */
+	@Test
+	public void testSingleTransverseInertiaIndependentOfAzimuth() {
+		RigidBody centred = build(0, 0);
+		final double total = centred.getMass();
+		final double term = PAYLOAD * (total - PAYLOAD) / total * OFFSET * OFFSET;
+		for (double direction : new double[] { 0, 0.7, Math.PI / 2, 2.5 }) {
+			RigidBody offset = build(OFFSET, direction);
+			assertEquals((offset.getIyy() + offset.getIzz()) / 2, offset.getLongitudinalInertia(), EPS);
+			assertEquals(centred.getLongitudinalInertia() + term / 2, offset.getLongitudinalInertia(), EPS,
+					"direction " + direction);
+		}
+	}
 }
