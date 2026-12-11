@@ -1,5 +1,8 @@
 package info.openrocket.core.aerodynamics;
 
+import org.junit.jupiter.params.provider.ValueSource;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.ParameterizedTest;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -17,11 +20,9 @@ import info.openrocket.core.plugin.PluginModule;
 import info.openrocket.core.rocketcomponent.FlightConfiguration;
 import info.openrocket.core.rocketcomponent.BodyTube;
 import info.openrocket.core.rocketcomponent.RailButton;
-import info.openrocket.core.rocketcomponent.LaunchLug;
 import info.openrocket.core.rocketcomponent.Rocket;
 import info.openrocket.core.rocketcomponent.position.AxialMethod;
 import info.openrocket.core.startup.Application;
-import info.openrocket.core.util.MathUtil;
 import info.openrocket.core.util.TestRockets;
 
 public class RailButtonCalcTest {
@@ -38,69 +39,57 @@ public class RailButtonCalcTest {
 		Application.setInjector(injector);
 	}
 
-	@Test
-	public void testRailButtons() {
-
-		Rocket rocket = TestRockets.makeEstesAlphaIII();
-		FlightConfiguration config = rocket.getSelectedConfiguration();
-
-		// Get the body tube...
+	private static RailButton button1010(Rocket rocket, double axialPosition) {
 		BodyTube tube = (BodyTube) rocket.getChild(0).getChild(1);
-
 		// Replace the launch lug with a (single) railbutton
-		LaunchLug lug = (LaunchLug) tube.getChild(1);
-		rocket.removeChild(lug);
-
+		tube.removeChild(tube.getChild(1));
 		RailButton button = new RailButton();
 		tube.addChild(button);
-
 		// Button parameters from Binder Design standard 1010
 		button.setOuterDiameter(0.011);
 		button.setInnerDiameter(0.006);
-
 		button.setBaseHeight(0.002);
 		button.setFlangeHeight(0.002);
 		button.setTotalHeight(0.008);
-
 		button.setAxialMethod(AxialMethod.ABSOLUTE);
-		button.setAxialOffset(1.0);
+		button.setAxialOffset(axialPosition);
+		return button;
+	}
 
-		// Set up flight conditions
-		FlightConditions conditions = new FlightConditions(config);
-		conditions.setMach(1.0);
+	private static double pressureCD(RailButton button, FlightConditions conditions) {
+		return new RailButtonCalc(button).calculatePressureCD(conditions,
+				BarrowmanCalculator.calculateStagnationCD(conditions.getMach()), 0, new WarningSet());
+	}
 
-		BarrowmanCalculator barrowmanObj = new BarrowmanCalculator();
-		RailButtonCalc calcObj = new RailButtonCalc(button);
+	/**
+	 * A cylinder's drag coefficient from Gowen and Perkins (NACA TN-2960, Figure 7) is its drag divided by the
+	 * free-stream dynamic pressure and its frontal area. With no boundary layer in front of the button (at the nose
+	 * tip) its CD, referenced to the rocket's area, is therefore Cd(M) * A_button / A_ref, with no further factor.
+	 */
+	@ParameterizedTest
+	@CsvSource({ "0.2, 1.22", "0.5, 1.4", "0.8, 1.7667" }) // 0.8: between 1.6 at Mach 0.7 and 2.1 at Mach 1.0
+	public void testFreeStreamButtonFollowsTN2960(double mach, double cylinderCD) {
+		Rocket rocket = TestRockets.makeEstesAlphaIII();
+		RailButton button = button1010(rocket, 0.0);
+		FlightConditions conditions = new FlightConditions(rocket.getSelectedConfiguration());
+		conditions.setMach(mach);
+		// frontal area: the button's height times its outer diameter, less the notch
+		final double frontalArea = 0.008 * 0.011 - (0.011 - 0.006) * button.getInnerHeight();
+		assertEquals(cylinderCD * frontalArea / conditions.getRefArea(), pressureCD(button, conditions),
+				1e-4 * cylinderCD * frontalArea / conditions.getRefArea());
+	}
 
-		// Calculate effective CD for rail button
-		// Boundary layer height
-		double rex = calcObj.calculateReynoldsNumber(1.0, conditions); // Reynolds number of button location
-		double del = 0.37 * 1.0 / Math.pow(rex, 0.2); // Boundary layer height
-
-		// Interpolate velocity at midpoint of railbutton
-		double mach = MathUtil.map(0.008 / 2.0, 0, del, 0, 1.0);
-
-		// Interpolate to get CD
-		double cd = MathUtil.map(mach, 0.2, 0.3, 1.22, 1.25);
-
-		// Reference area of rail button
-		final double outerArea = button.getTotalHeight() * button.getOuterDiameter();
-		final double notchArea = (button.getOuterDiameter() - button.getInnerDiameter()) * button.getInnerHeight();
-		final double refArea = outerArea - notchArea;
-
-		// Get "effective" CD
-		double calccd = cd * MathUtil.pow2(mach) * barrowmanObj.calculateStagnationCD(conditions.getMach()) * refArea
-				/ conditions.getRefArea();
-
-		// Now compare with value from RailButtonCalc
-		WarningSet warnings = new WarningSet();
-		AerodynamicForces assemblyForces = new AerodynamicForces().zero();
-		AerodynamicForces componentForces = new AerodynamicForces();
-
-		double testcd = calcObj.calculatePressureCD(conditions,
-				barrowmanObj.calculateStagnationCD(conditions.getMach()), 0, warnings);
-
-		assertEquals(calccd, testcd, EPSILON, "Calculated rail button CD incorrect");
+	/** Partly inside the boundary layer the button meets slower air, so its drag is lower, but not zero. */
+	@ParameterizedTest
+	@ValueSource(doubles = { 0.2, 0.5, 0.8 })
+	public void testBoundaryLayerReducesButtonDrag(double mach) {
+		Rocket rocket = TestRockets.makeEstesAlphaIII();
+		FlightConditions conditions = new FlightConditions(rocket.getSelectedConfiguration());
+		conditions.setMach(mach);
+		final double freeStream = pressureCD(button1010(rocket, 0.0), conditions);
+		rocket = TestRockets.makeEstesAlphaIII();
+		final double aft = pressureCD(button1010(rocket, 0.2), conditions);
+		assertTrue(aft > 0 && aft < freeStream, "free stream " + freeStream + ", 0.2 m aft " + aft);
 	}
 
 	@Test

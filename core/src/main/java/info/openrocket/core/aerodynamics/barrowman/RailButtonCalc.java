@@ -124,6 +124,7 @@ public class RailButtonCalc extends RocketComponentCalc {
 			CDmul = 8.786395072609939E-4;
 		}
 
-		return CDmul * stagnationCD * refArea / conditions.getRefArea();
+		// The cylinder Cd is already referenced to the free-stream dynamic pressure
+		return CDmul * refArea / conditions.getRefArea();
 	}
 }
