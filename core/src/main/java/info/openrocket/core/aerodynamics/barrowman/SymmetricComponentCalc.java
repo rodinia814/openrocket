@@ -408,12 +408,16 @@ public class SymmetricComponentCalc extends RocketComponentCalc {
 
 		double min = interpolator.getXPoints()[0];
 		double minValue = interpolator.getValue(min);
+		double cdMach0 = 0.8 * pow2(sinphi);
 		if (minValue < 0.001) {
-			// No interpolation necessary
+			// The data start from zero drag. A nose meeting the body at an angle still has the low subsonic drag
+			// 0.8 sin^2(phi), which the drag keeps until the data rise above it.
+			if (cdMach0 >= 0.001) {
+				interpolator = atLeast(interpolator, cdMach0);
+			}
 			return;
 		}
 
-		double cdMach0 = 0.8 * pow2(sinphi);
 		double minDeriv = (interpolator.getValue(min + 0.01) - minValue) / 0.01;
 
 		// These should not occur, but might cause havoc for the interpolation
@@ -432,6 +436,27 @@ public class SymmetricComponentCalc extends RocketComponentCalc {
 
 	private static final PolyInterpolator conicalPolyInterpolator = new PolyInterpolator(new double[] { 1.0, 1.3 },
 			new double[] { 1.0, 1.3 });
+
+	/**
+	 * The larger of the interpolator's value and floor, at every Mach number from 0.
+	 */
+	private static LinearInterpolator atLeast(LinearInterpolator data, double floor) {
+		LinearInterpolator result = new LinearInterpolator();
+		result.addPoint(0, floor);
+		double[] x = data.getXPoints();
+		for (int i = 0; i < x.length; i++) {
+			final double y = data.getValue(x[i]);
+			result.addPoint(x[i], Math.max(y, floor));
+			// where the data cross the floor
+			if (i + 1 < x.length) {
+				final double yNext = data.getValue(x[i + 1]);
+				if ((y - floor) * (yNext - floor) < 0) {
+					result.addPoint(x[i] + (x[i + 1] - x[i]) * (floor - y) / (yNext - y), floor);
+				}
+			}
+		}
+		return result;
+	}
 
 	private static LinearInterpolator calculateOgiveNoseInterpolator(double param, double sinphi) {
 		LinearInterpolator interpolator = new LinearInterpolator();
