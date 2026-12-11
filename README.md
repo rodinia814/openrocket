@@ -30,6 +30,7 @@
 - Setting a deployment, separation or ignition default in the flight configuration panels now marks the simulations of every configuration that uses the default as outdated, not just the selected one's.
 - Showing all stages at once, as printing the design report does, now marks the configuration's simulations as outdated and updates its length.
 - A motor's thrust curve embedded in a saved design is written in full, so a design whose motor is not in the motor database (such as Estes A10) keeps it on loading instead of losing it.
+- Rounding an infinite value for display, such as the frequency of a zero period, no longer hangs the program.
 
 **Corrections from a physics and output audit**
 
