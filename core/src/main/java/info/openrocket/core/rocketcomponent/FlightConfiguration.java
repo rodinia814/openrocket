@@ -132,11 +132,17 @@ public class FlightConfiguration implements FlightConfigurableParameter<FlightCo
 	}
 
 	private void _setAllStages(final boolean _active) {
+		boolean changed = false;
 		for (StageFlags cur : stages.values()) {
+			changed |= cur.active != _active;
 			cur.active = _active;
 		}
-		updateMotors();
-		updateActiveInstances();
+		if (changed) {
+			fireChangeEvent();
+		} else {
+			updateMotors();
+			updateActiveInstances();
+		}
 	}
 
 	public void copyStages(FlightConfiguration other) {
