@@ -968,6 +968,12 @@ The optional ``<landingdispersion>`` element stores the landing-dispersion confi
 spread in OpenRocket internal SI units. The element is omitted until the user changes or runs that simulation's
 dispersion configuration. Completed Monte Carlo trajectories are not stored in the ``.ork`` file.
 
+Design values (component dimensions, masses, simulation conditions) are written with full double precision. Stored
+simulation results (the ``<flightdata>`` summary attributes, data points and event times) are written with 6 decimals:
+values from 0.001 up to 10000 in fixed notation with 6 decimal places, others in exponential notation with 7
+significant digits (``1.234568e4``), and any value smaller in magnitude than 5×10\ :sup:`-9` as ``0``. CSV export uses
+the number of decimals and the notation chosen when exporting, with the same rule for zero.
+
 Wind Models
 ^^^^^^^^^^^
 

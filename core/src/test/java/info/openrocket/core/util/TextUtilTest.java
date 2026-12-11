@@ -321,4 +321,17 @@ public class TextUtilTest {
 		assertEquals(TextUtil.escapeXML("foo" + ((char) 0) + ((char) 1) + ((char) 31) + ((char) 127) + "bar"), "foo&#0;&#1;&#31;&#127;bar");
 	}
 
+
+	/** The storage precision as documented in the file specification (Simulation Data). */
+	@Test
+	public void testStoragePrecisionAsDocumented() {
+		final int places = TextUtil.STORAGE_DECIMAL_PLACES;
+		assertEquals("1.234568", TextUtil.doubleToString(1.23456789, places));
+		assertEquals("0.001235", TextUtil.doubleToString(0.0012345678, places));
+		assertEquals("1.234568e4", TextUtil.doubleToString(12345.678, places));
+		assertEquals("1.234568e-4", TextUtil.doubleToString(1.2345678e-4, places));
+		assertEquals("5.1e-9", TextUtil.doubleToString(5.1e-9, places));
+		assertEquals("0", TextUtil.doubleToString(4.9e-9, places));
+		assertEquals("0", TextUtil.doubleToString(-4.9e-9, places));
+	}
 }
