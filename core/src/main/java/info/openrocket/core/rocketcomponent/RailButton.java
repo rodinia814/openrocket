@@ -403,14 +403,15 @@ public class RailButton extends ExternalComponent
 	public double getLongitudinalUnitInertia() {
 		// 1/12 * (3 * (r2^2 + r1^2) + h^2)
 //		return (3 * (MathUtil.pow2(getOuterRadius()) + MathUtil.pow2(getInnerRadius())) + MathUtil.pow2(getLengthAerodynamic())) / 12;
-		return 0.0;
+		// Each button is a point mass; only the spread of the instances remains
+		return getInstanceSpreadLongitudinalUnitInertia();
 	}
 	
 	@Override
 	public double getRotationalUnitInertia() {
 		// 1/2 * (r1^2 + r2^2)
 //		return (MathUtil.pow2(getInnerRadius()) + MathUtil.pow2(getOuterRadius())) / 2;
-		return 0.0;
+		return getInstanceSpreadRotationalUnitInertia();
 	}
 	
 	@Override

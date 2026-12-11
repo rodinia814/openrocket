@@ -1,6 +1,7 @@
 package info.openrocket.core.database.motor;
 
 import info.openrocket.core.file.motor.AbstractMotorLoader;
+import info.openrocket.core.motor.MotorDelays;
 import info.openrocket.core.motor.Manufacturer;
 import info.openrocket.core.motor.Motor;
 import info.openrocket.core.motor.MotorDigest;
@@ -556,7 +557,7 @@ public final class ThrustCurveMotorSQLiteDatabase {
 
 				// Normalize shared motor metadata once per motor row
 				String normalizedDesignation = AbstractMotorLoader.removeDelay(safeString(designation));
-				double[] delays = parseDelays(delaysStr);
+				double[] delays = MotorDelays.parse(delaysStr);
 				Motor.Type motorType = parseMotorType(typeCode);
 
 				// Ensure we have valid length (required for CG calculation)
@@ -903,40 +904,6 @@ public final class ThrustCurveMotorSQLiteDatabase {
 			}
 		}
 		return sb.toString();
-	}
-
-	/** Any delay this long or longer (in seconds) is interpreted as a plugged motor. */
-	private static final double PLUGGED_DELAY_LIMIT = 90;
-
-	private static double[] parseDelays(String delaysStr) {
-		if (delaysStr == null || delaysStr.trim().isEmpty()) {
-			return new double[0];
-		}
-		// Split on commas or dashes — legacy databases used dashes as separators
-		String[] parts = delaysStr.split("[,\\-]+");
-		List<Double> delays = new ArrayList<>();
-		for (String part : parts) {
-			String trimmed = part.trim();
-			double delay;
-			if (trimmed.equalsIgnoreCase("P") || trimmed.equalsIgnoreCase("plugged")) {
-				delay = Motor.PLUGGED_DELAY;
-			} else {
-				try {
-					delay = Double.parseDouble(trimmed);
-				} catch (NumberFormatException e) {
-					// Skip invalid delay values (e.g. "S", "M", "L" for hybrid motor delays)
-					continue;
-				}
-				// As in the RockSim loader, a very long delay (e.g. 1000 s) denotes a plugged motor
-				if (delay >= PLUGGED_DELAY_LIMIT) {
-					delay = Motor.PLUGGED_DELAY;
-				}
-			}
-			if (!delays.contains(delay)) {
-				delays.add(delay);
-			}
-		}
-		return delays.stream().mapToDouble(Double::doubleValue).toArray();
 	}
 
 	private static String safeString(String value) {

@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import info.openrocket.core.aerodynamics.barrowman.TubeFinSetCalc;
 import info.openrocket.core.document.Simulation;
 import info.openrocket.core.logging.WarningSet;
+import info.openrocket.core.rocketcomponent.AxialStage;
 import info.openrocket.core.rocketcomponent.BodyTube;
 import info.openrocket.core.rocketcomponent.FinSet;
 import info.openrocket.core.rocketcomponent.FlightConfiguration;
@@ -19,6 +20,8 @@ import info.openrocket.core.util.TestRockets;
 import info.openrocket.core.util.Transformation;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /**
  * Tests for the tube-fin aerodynamic calculations.
@@ -87,6 +90,72 @@ public class TubeFinSetCalcTest extends BaseTestCase {
 	}
 
 	/** Verify that roll damping at zero velocity returns 0 instead of NaN or Infinity. */
+	/** A tube fin set on a body tube, all lengths multiplied by scale. */
+	private static TubeFinSet scaledTubeFins(double scale, int count) {
+		Rocket rocket = new Rocket();
+		AxialStage stage = new AxialStage();
+		rocket.addChild(stage);
+		BodyTube body = new BodyTube(0.4 * scale, 0.0125 * scale, 0.0005 * scale);
+		stage.addChild(body);
+		TubeFinSet tubeFins = new TubeFinSet();
+		tubeFins.setFinCount(count);
+		tubeFins.setOuterRadiusAutomatic(false);
+		tubeFins.setOuterRadius(0.009 * scale);
+		tubeFins.setThickness(0.0005 * scale);
+		tubeFins.setLength(0.05 * scale);
+		body.addChild(tubeFins);
+		return tubeFins;
+	}
+
+	private static AerodynamicForces forces(TubeFinSet tubeFins, double refLength, double aoa, double rollRate) {
+		FlightConditions conditions = new FlightConditions(tubeFins.getRocket().getSelectedConfiguration());
+		conditions.setRefLength(refLength);
+		conditions.setMach(0.2);
+		conditions.setAOA(aoa);
+		conditions.setRollRate(rollRate);
+		AerodynamicForces forces = new AerodynamicForces();
+		new TubeFinSetCalc(tubeFins).calculateNonaxialForces(conditions, Transformation.IDENTITY, forces,
+				new WarningSet());
+		return forces;
+	}
+
+	/**
+	 * Roll damping is a dimensionless coefficient: a rocket scaled by k, flying at the same speed with its roll
+	 * rate divided by k (so the same local flow angles everywhere), has the same coefficient. It was
+	 * proportional to 1/k, because the moment arm of the tubes' damping force was missing.
+	 */
+	@ParameterizedTest
+	@ValueSource(doubles = { 0.5, 2, 4 })
+	public void testRollDampingCoefficientIsScaleInvariant(double scale) {
+		final double rollRate = 6.0;
+		double reference = forces(scaledTubeFins(1, 4), 0.025, 0, rollRate).getCrollDamp();
+		double scaled = forces(scaledTubeFins(scale, 4), 0.025 * scale, 0, rollRate / scale).getCrollDamp();
+		assertTrue(reference > 0);
+		assertEquals(reference, scaled, 1e-9 * reference);
+	}
+
+	/**
+	 * The damping model is the forcing model with the cant angle replaced by the flow angle that rolling induces
+	 * at the tubes, r*omega/V (r = distance of the tube axis from the rocket axis): normal-force slope times
+	 * that angle, times the moment arm r, divided by the reference length.
+	 */
+	@ParameterizedTest
+	@ValueSource(ints = { 3, 4, 6 })
+	public void testRollDampingIsNormalForceAtInducedAngleTimesArm(int count) {
+		TubeFinSet tubeFins = scaledTubeFins(1, count);
+		final double refLength = 0.025;
+		final double r = tubeFins.getBodyRadius() + tubeFins.getOuterRadius();
+		final double aoa = 0.01;
+		final double cna = forces(tubeFins, refLength, aoa, 0).getCN() / aoa;
+
+		final double rollRate = 5.0;
+		FlightConditions conditions = new FlightConditions(tubeFins.getRocket().getSelectedConfiguration());
+		conditions.setMach(0.2);
+		final double velocity = conditions.getVelocity();
+		double expected = cna * (r * rollRate / velocity) * r / refLength;
+		assertEquals(expected, forces(tubeFins, refLength, 0, rollRate).getCrollDamp(), 1e-9 * expected);
+	}
+
 	@Test
 	public void testZeroVelocityRollDampingIsFinite() {
 		Rocket rocket = TestRockets.makeEstesAlphaIII();

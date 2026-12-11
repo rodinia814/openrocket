@@ -20,6 +20,7 @@ import info.openrocket.core.file.simplesax.ElementHandler;
 import info.openrocket.core.file.simplesax.NullElementHandler;
 import info.openrocket.core.file.simplesax.PlainTextHandler;
 import info.openrocket.core.file.simplesax.SimpleSAX;
+import info.openrocket.core.motor.MotorDelays;
 import info.openrocket.core.motor.Manufacturer;
 import info.openrocket.core.motor.Motor;
 import info.openrocket.core.motor.MotorDigest;
@@ -34,9 +35,6 @@ public class RockSimMotorLoader extends AbstractMotorLoader {
 	public static final String CHARSET_NAME = "UTF-8";
 
 	public static final Charset CHARSET = Charset.forName(CHARSET_NAME);
-
-	/** Any delay longer than this will be interpreted as a plugged motor. */
-	private static final int DELAY_LIMIT = 90;
 
 	@Override
 	protected Charset getDefaultCharset() {
@@ -162,29 +160,7 @@ public class RockSimMotorLoader extends AbstractMotorLoader {
 			designation = removeDelay(str);
 
 			// Delays
-			ArrayList<Double> delayList = new ArrayList<>();
-			str = attributes.get("delays");
-			if (str != null) {
-				String[] split = str.split(",");
-				for (String delay : split) {
-					try {
-
-						double d = Double.parseDouble(delay);
-						if (d >= DELAY_LIMIT)
-							d = Motor.PLUGGED_DELAY;
-						delayList.add(d);
-
-					} catch (NumberFormatException e) {
-						if (str.equalsIgnoreCase("P") || str.equalsIgnoreCase("plugged")) {
-							delayList.add(Motor.PLUGGED_DELAY);
-						}
-					}
-				}
-			}
-			delays = new double[delayList.size()];
-			for (int i = 0; i < delayList.size(); i++) {
-				delays[i] = delayList.get(i);
-			}
+			delays = MotorDelays.parse(attributes.get("delays"));
 
 			// Diameter
 			str = attributes.get("dia");

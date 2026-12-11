@@ -168,7 +168,7 @@ public class FlightDataType implements Comparable<FlightDataType>, Groupable<Fli
 			trans.get("FlightDataType.TYPE_YAW_RATE"), "d\u03a8",
 			UnitGroup.UNITS_ROLL,
 			FlightDataTypeGroup.ORIENTATION, 3);
-	//// Vertical orientation (zenith)
+	//// Vertical orientation (elevation)
 	public static final FlightDataType TYPE_ORIENTATION_THETA = newType("orientation_theta",
 			trans.get("FlightDataType.TYPE_ORIENTATION_THETA"), "\u0398", UnitGroup.UNITS_ANGLE,
 			FlightDataTypeGroup.ORIENTATION, 4);

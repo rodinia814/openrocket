@@ -84,6 +84,41 @@ public class MassCalculation {
 			this.bodies.set(i, this.bodies.get(i).scaleMass(factor));
 	}
 
+	/**
+	 * @return the total mass of the accumulated inertia bodies
+	 */
+	double getBodiesMass() {
+		double mass = 0;
+		for (RigidBody body : this.bodies) {
+			mass += body.getMass();
+		}
+		return mass;
+	}
+
+	/**
+	 * @return the sum of mass times axial position of the accumulated inertia bodies
+	 */
+	double getBodiesMomentX() {
+		double moment = 0;
+		for (RigidBody body : this.bodies) {
+			moment += body.getMass() * body.getCM().getX();
+		}
+		return moment;
+	}
+
+	/**
+	 * Move every accumulated inertia body along the rocket axis, keeping its inertia about its own CG.
+	 *
+	 * @param dx  axial distance to move
+	 */
+	void translateBodies( final double dx ) {
+		for (int i = 0; i < this.bodies.size(); i++) {
+			final RigidBody body = this.bodies.get(i);
+			this.bodies.set(i, new RigidBody(body.getCM().setX(body.getCM().getX() + dx),
+					body.getIxx(), body.getIyy(), body.getIzz()));
+		}
+	}
+
 	public void addMass( final CoordinateIF pointMass ) {
 		if( MIN_MASS > this.centerOfMass.getWeight() ){
 		    this.centerOfMass = pointMass;
@@ -113,7 +148,7 @@ public class MassCalculation {
 	}
 	
 	public double getLongitudinalInertia() {
-		return this.inertia.Iyy;
+		return this.inertia.getLongitudinalInertia();
 	}
 	
 	public double getRotationalInertia() {
@@ -256,23 +291,20 @@ public class MassCalculation {
 //		System.err.println(String.format("%-40s|Motor: %s....  Mass @%f = %.6f", prefix, motorConfig.toDescription(), motorTime, eachMass ));
 
 
-		// coordinates in rocket frame; Ir, It about CoM.
-		final CoordinateIF clusterLocalCM = new Coordinate( mountXPosition + motorXPosition + eachCMx, 0, 0, eachMass*instanceCount);
-		
-		double clusterBaseIr = motorConfig.getUnitRotationalInertia()*instanceCount*eachMass;
-		
-		double clusterIt = motorConfig.getUnitLongitudinalInertia()*instanceCount*eachMass;
-		
-		// if more than 1 motor => motors are not at the centerline => adjust via parallel-axis theorem
-		double clusterIr = clusterBaseIr; 
-		if( 1 < instanceCount ){
-			for( CoordinateIF coord : offsets ){
-				double distance = Math.hypot( coord.getY(), coord.getZ());
-				clusterIr += eachMass*Math.pow( distance, 2);
-			}
+		// Each motor is a body at its own position in the mount (the instance offsets include the mount's radial
+		// offset), with its own inertia about its CG. Combining them applies the parallel axis theorem per axis,
+		// so the cluster's CG includes the offsets and each transverse inertia gets its own spread term.
+		final double eachIr = motorConfig.getUnitRotationalInertia() * eachMass;
+		final double eachIt = motorConfig.getUnitLongitudinalInertia() * eachMass;
+		RigidBody clusterMOI = RigidBody.EMPTY;
+		for (int i = 0; i < instanceCount; i++) {
+			final CoordinateIF offset = (i < offsets.length) ? offsets[i] : Coordinate.ZERO;
+			final CoordinateIF eachLocalCM = new Coordinate(mountXPosition + motorXPosition + eachCMx,
+					offset.getY(), offset.getZ(), eachMass);
+			final RigidBody each = new RigidBody(transform.transform(eachLocalCM), eachIr, eachIt, eachIt);
+			clusterMOI = clusterMOI.isEmpty() ? each : clusterMOI.add(each);
 		}
-		
-		final CoordinateIF clusterCM = transform.transform( clusterLocalCM  );
+		final CoordinateIF clusterCM = clusterMOI.getCM();
 		addMass( clusterCM );
 
 		if(null != this.analysisMap) {
@@ -285,7 +317,6 @@ public class MassCalculation {
 			entry.updateAverageCM(clusterCM);
 		}
 
-		RigidBody clusterMOI = new RigidBody( clusterCM, clusterIr, clusterIt, clusterIt );
 		addInertia( clusterMOI );
 		
 		return this;
@@ -372,10 +403,18 @@ public class MassCalculation {
 			// at the geometric value (see below).
 			final double componentGeometricMass = compCM.getWeight();
 			double inertiaMass = componentGeometricMass;
+			// Where this component's own inertia body sits, when not at compCM
+			CoordinateIF ownBodyCM = null;
 
 			if (component.isMassOverridden()) {
 				if (!component.isMassive()) {
 					compCM = children.getCM();
+				} else if (component.isSubcomponentsOverriddenMass() && children.getMass() > MIN_MASS) {
+					// The override is the mass of this component and its subcomponents together, so it is
+					// located at their combined CG, as is the rescaled inertia below. The component's own
+					// inertia body stays at its own CG.
+					ownBodyCM = compCM;
+					compCM = compCM.average(children.getCM());
 				}
 				compCM = compCM.setWeight(component.getOverrideMass());
 
@@ -404,10 +443,25 @@ public class MassCalculation {
 			}
 
 			if (component.isCGOverridden()) {
+				final CoordinateIF ownBodyBefore = (ownBodyCM != null) ? ownBodyCM : compCM;
 				compCM = compCM.setX( compZero.getX() + component.getOverrideCGX() );
 
 				if (component.isSubcomponentsOverriddenCG()) {
+					// The override is the CG of this component and its subcomponents together. Move them
+					// rigidly so that their mass distribution keeps its shape and its centroid is at the
+					// override; their inertia about their own CG is then unchanged.
+					final double bodiesMass = inertiaMass + children.getBodiesMass();
+					if (bodiesMass > MIN_MASS) {
+						final double centroidX = (inertiaMass * ownBodyBefore.getX() + children.getBodiesMomentX())
+								/ bodiesMass;
+						final double dx = compCM.getX() - centroidX;
+						ownBodyCM = ownBodyBefore.setX(ownBodyBefore.getX() + dx);
+						children.translateBodies(dx);
+					}
 					children.setCM(children.getCM().setX(compCM.getX()));
+				} else {
+					// The override is the CG of this component alone: its own body moves to it
+					ownBodyCM = null;
 				}
 			}
 			this.addMass(compCM);
@@ -421,7 +475,8 @@ public class MassCalculation {
 			
 			final double compIx = component.getRotationalUnitInertia() * inertiaMass;
 			final double compIt = component.getLongitudinalUnitInertia() * inertiaMass;
-			final RigidBody componentInertia = new RigidBody( compCM.setWeight(inertiaMass), compIx, compIt, compIt );
+			final CoordinateIF bodyCM = (ownBodyCM != null) ? ownBodyCM : compCM;
+			final RigidBody componentInertia = new RigidBody( bodyCM.setWeight(inertiaMass), compIx, compIt, compIt );
 			this.addInertia( componentInertia );
 			// // vvv DEBUG
 			// if( 0 < compCM.getWeight() ) {
@@ -529,14 +584,15 @@ public class MassCalculation {
 	 * @return freshly calculated Moment-of-Inertia matrix
 	 */
 	/* package-scope */ RigidBody calculateMomentOfInertia() {
-		double Ir=0, It=0;
+		double Ixx=0, Iyy=0, Izz=0;
 		for( final RigidBody eachLocal : this.bodies ){
 			final RigidBody eachGlobal = eachLocal.rebase( this.centerOfMass );
-			Ir += eachGlobal.Ixx;
-			It += eachGlobal.Iyy;
+			Ixx += eachGlobal.Ixx;
+			Iyy += eachGlobal.Iyy;
+			Izz += eachGlobal.Izz;
 		}
 		
-		return new RigidBody( centerOfMass, Ir, It, It );
+		return new RigidBody( centerOfMass, Ixx, Iyy, Izz );
 	}
 
 }

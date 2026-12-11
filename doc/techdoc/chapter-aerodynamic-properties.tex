@@ -2467,6 +2467,18 @@ rail pins can be approximated in a natural manner as launch lugs with
 the same frontal area as the pin and a length equal to their
 diameter.
 
+\emph{Note:} the current implementation no longer uses this
+approximation.  Since 2022 the drag of a launch lug is
+computed as the sum of two parts: the friction of the air flowing
+through the tube, from the Darcy--Weisbach pressure drop with the
+Swamee--Jain friction factor for the tube's inner diameter and surface
+roughness, referenced to the tube's inner area; and
+$0.7\,\bigl((C_{D\bullet})_{\rm stag} + (C_{D\bullet})_{\rm base}\bigr)$
+on the frontal area of the tube wall, $\pi r_{ext}^2 - \pi r_{int}^2$.
+Rail buttons are modelled separately, as cylinders in crossflow with
+the drag coefficients of Gowen and Perkins (NACA TN-2960), allowing
+for the boundary layer at their position.
+
 
 
 

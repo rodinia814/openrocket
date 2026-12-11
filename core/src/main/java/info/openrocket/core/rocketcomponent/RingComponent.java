@@ -218,7 +218,9 @@ public abstract class RingComponent extends StructuralComponent implements BoxBo
 				getMaterial().getDensity());
 
 		if (1 == instanceCount) {
-			cg = new Coordinate(length / 2, 0, 0, instanceMass);
+			// A single instance can still be radially offset
+			final CoordinateIF offset = getInstanceOffsets()[0];
+			cg = new Coordinate(length / 2, offset.getY(), offset.getZ(), instanceMass);
 		} else {
 			for (CoordinateIF c : getInstanceOffsets()) {
 				c = c.setWeight(instanceMass);
@@ -237,12 +239,14 @@ public abstract class RingComponent extends StructuralComponent implements BoxBo
 
 	@Override
 	public double getLongitudinalUnitInertia() {
-		return ringLongitudinalUnitInertia(getOuterRadius(), getInnerRadius(), getLength());
+		return ringLongitudinalUnitInertia(getOuterRadius(), getInnerRadius(), getLength())
+				+ getInstanceSpreadLongitudinalUnitInertia();
 	}
 
 	@Override
 	public double getRotationalUnitInertia() {
-		return ringRotationalUnitInertia(getOuterRadius(), getInnerRadius());
+		return ringRotationalUnitInertia(getOuterRadius(), getInnerRadius())
+				+ getInstanceSpreadRotationalUnitInertia();
 	}
 
 }

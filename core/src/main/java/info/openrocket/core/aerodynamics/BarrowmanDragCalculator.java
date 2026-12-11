@@ -115,6 +115,16 @@ public class BarrowmanDragCalculator implements DragCalculator {
 				continue;
 			}
 
+			// The body's fineness ratio is a property of its shape, so every body component counts toward it,
+			// including one whose drag is overridden
+			if (c instanceof SymmetricComponent) {
+				SymmetricComponent s = (SymmetricComponent) c;
+				double componentMinX = c.getAxialOffset(AxialMethod.ABSOLUTE);
+				minX = Math.min(minX, componentMinX);
+				maxX = Math.max(maxX, componentMinX + c.getLength());
+				maxR = Math.max(maxR, Math.max(s.getForeRadius(), s.getAftRadius()));
+			}
+
 			if (c.isCDOverridden() || c.isCDOverriddenByAncestor()) {
 				continue;
 			}
@@ -141,19 +151,7 @@ public class BarrowmanDragCalculator implements DragCalculator {
 			int instanceCount = entry.getValue().size();
 
 			if (c instanceof SymmetricComponent) {
-				SymmetricComponent s = (SymmetricComponent) c;
-
 				bodyFrictionCD += instanceCount * componentFrictionCD;
-
-				double componentMinX = c.getAxialOffset(AxialMethod.ABSOLUTE);
-				minX = Math.min(minX, componentMinX);
-
-				double componentMaxX = componentMinX + c.getLength();
-				maxX = Math.max(maxX, componentMaxX);
-
-				double componentMaxR = Math.max(s.getForeRadius(), s.getAftRadius());
-				maxR = Math.max(maxR, componentMaxR);
-
 			} else {
 				otherFrictionCD += instanceCount * componentFrictionCD;
 			}

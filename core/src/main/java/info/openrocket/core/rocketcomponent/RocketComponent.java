@@ -1587,6 +1587,48 @@ public abstract class RocketComponent implements ChangeSource, Cloneable, Iterab
 	public CoordinateIF[] getInstanceOffsets() {
 		return new CoordinateIF[] { Coordinate.ZERO };
 	}
+
+	/**
+	 * Unit roll inertia added by the spread of this component's instances (parallel axis theorem): the mean over
+	 * the instances of their squared radial distance from the instances' centroid.
+	 */
+	protected double getInstanceSpreadRotationalUnitInertia() {
+		return getInstanceSpread()[1];
+	}
+
+	/**
+	 * Unit pitch/yaw inertia added by the spread of this component's instances (parallel axis theorem): the mean
+	 * squared axial distance from the instances' centroid, plus half the mean squared radial distance (the mean
+	 * of the Iyy and Izz terms, the convention of the single transverse unit inertia).
+	 */
+	protected double getInstanceSpreadLongitudinalUnitInertia() {
+		final double[] spread = getInstanceSpread();
+		return spread[0] + spread[1] / 2;
+	}
+
+	/** @return the mean squared axial [0] and radial [1] distances of the instance offsets from their centroid */
+	private double[] getInstanceSpread() {
+		final CoordinateIF[] offsets = getInstanceOffsets();
+		final int n = offsets.length;
+		if (n < 2) {
+			return new double[] { 0, 0 };
+		}
+		double cx = 0, cy = 0, cz = 0;
+		for (CoordinateIF c : offsets) {
+			cx += c.getX();
+			cy += c.getY();
+			cz += c.getZ();
+		}
+		cx /= n;
+		cy /= n;
+		cz /= n;
+		double axial = 0, radial = 0;
+		for (CoordinateIF c : offsets) {
+			axial += MathUtil.pow2(c.getX() - cx);
+			radial += MathUtil.pow2(c.getY() - cy) + MathUtil.pow2(c.getZ() - cz);
+		}
+		return new double[] { axial / n, radial / n };
+	}
 	
 	/** 
 	 * Provides locations of all instances of component *accounting for all parent instancing*

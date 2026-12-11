@@ -222,6 +222,11 @@ The listener methods can have three return value types:
   values. These methods may return ``null`` or ``Double.NaN`` to use
   the original values, or return an overriding value.
 
+  The mass methods ``preMassCalculation()`` and ``postMassCalculation()`` are an exception: each mass evaluation
+  calls them twice, first for the rocket's structure and then for its motors, and the simulation adds the two
+  results. Nothing in the call says which of the two it is, so a value returned from ``preMassCalculation()`` is
+  used for both and counted twice.
+
 Every listener receives a ``SimulationStatus`` (see above) object as the first argument, and may also have additional arguments.
 
 Each listener method may also throw a ``SimulationException``. This is

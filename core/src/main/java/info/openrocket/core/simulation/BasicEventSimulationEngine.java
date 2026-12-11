@@ -217,6 +217,11 @@ public class BasicEventSimulationEngine implements SimulationEngine {
 
 		currentStatus = currentStepper.initialize(currentStatus);
 		double previousSimulationTime = currentStatus.getSimulationTime();
+
+		// Time and altitude of the highest point where the vertical velocity has changed sign, the apogee
+		// candidate; apogee is confirmed once the rocket has dropped 1 cm below its maximum altitude.
+		double apogeeCandidateTime = Double.NaN;
+		double apogeeCandidateAlt = Double.NEGATIVE_INFINITY;
 		
 		// Get originating position (in case listener has modified launch position)
 		CoordinateIF origin = currentStatus.getRocketPosition();
@@ -230,6 +235,9 @@ public class BasicEventSimulationEngine implements SimulationEngine {
 			while (handleEvents(simulationConditions)) {
 				// Take the step
 				double oldAlt = currentStatus.getRocketPosition().getZ();
+				double oldVz = currentStatus.getRocketVelocity().getZ();
+				final double oldTime = currentStatus.getSimulationTime();
+				final double oldDistance = currentStatus.getRocketPosition().sub(origin).length();
 				
 				if (SimulationListenerHelper.firePreStep(currentStatus)) {
 					// Step at most to the next event
@@ -292,18 +300,33 @@ public class BasicEventSimulationEngine implements SimulationEngine {
 					
 				}
 				
-				// Check for launch guide clearance
-				if (currentStatus.isLiftoff() &&
-						!currentStatus.isLaunchRodCleared() &&
-						relativePosition.length() > currentStatus.getSimulationConditions().getLaunchRodLength()) {
-					currentStatus.addEvent(new FlightEvent(FlightEvent.Type.LAUNCHROD, currentStatus.getSimulationTime(), null));
+				// Check for launch guide clearance: the instant the guide's length has been travelled, interpolated
+				// within the step
+				final double rodLength = currentStatus.getSimulationConditions().getLaunchRodLength();
+				final double distance = relativePosition.length();
+				if (currentStatus.isLiftoff() && !currentStatus.isLaunchRodCleared() && distance > rodLength) {
+					double clearanceTime = currentStatus.getSimulationTime();
+					if (oldDistance < rodLength) {
+						clearanceTime = oldTime + (clearanceTime - oldTime) * (rodLength - oldDistance) / (distance - oldDistance);
+					}
+					currentStatus.addEvent(new FlightEvent(FlightEvent.Type.LAUNCHROD, clearanceTime, null));
 				}
 				
 				
-				// Check for apogee
+				// Check for apogee: the instant the vertical velocity changes sign, interpolated within the step
+				final double newVz = currentStatus.getRocketVelocity().getZ();
+				if (currentStatus.isLiftoff() && !currentStatus.isApogeeReached() && oldVz > 0 && newVz <= 0) {
+					final double peakAlt = Math.max(oldAlt, currentStatus.getRocketPosition().getZ());
+					if (peakAlt >= apogeeCandidateAlt) {
+						apogeeCandidateAlt = peakAlt;
+						apogeeCandidateTime = previousSimulationTime
+								+ (currentStatus.getSimulationTime() - previousSimulationTime) * oldVz / (oldVz - newVz);
+					}
+				}
 				if (!currentStatus.isApogeeReached() && currentStatus.getRocketPosition().getZ() < currentStatus.getMaxAlt() - 0.01) {
-					currentStatus.setMaxAltTime(previousSimulationTime);
-					currentStatus.addEvent(new FlightEvent(FlightEvent.Type.APOGEE, previousSimulationTime,
+					final double apogeeTime = Double.isNaN(apogeeCandidateTime) ? previousSimulationTime : apogeeCandidateTime;
+					currentStatus.setMaxAltTime(apogeeTime);
+					currentStatus.addEvent(new FlightEvent(FlightEvent.Type.APOGEE, apogeeTime,
 							currentStatus.getConfiguration().getRocket()));
 				}
 				
@@ -531,11 +554,12 @@ public class BasicEventSimulationEngine implements SimulationEngine {
 					}
 
 				// Queue an altitude event for every point in the thrust curve to set the RK4 simulation time
-				// steps
+				// steps. The curve's times are relative to the motor's ignition.
 				ThrustCurveMotor motor = (ThrustCurveMotor) motorState.getMotor();
 				double[] timePoints = motor.getTimePoints();
 				for (double point : timePoints) {
-					currentStatus.addEvent(new FlightEvent(FlightEvent.Type.ALTITUDE, point, event.getSource(), null));
+					currentStatus.addEvent(new FlightEvent(FlightEvent.Type.ALTITUDE, event.getTime() + point,
+							event.getSource(), null));
 				}
 
 				// and queue up the burnout for this motor, as well.
@@ -746,7 +770,13 @@ public class BasicEventSimulationEngine implements SimulationEngine {
 						currentStepper = landingStepper;
 						currentStatus = currentStepper.initialize(currentStatus);
 					}
-					
+
+					// Record the deployment when it is applied. Its scheduled time can be earlier: apogee is
+					// confirmed after it happens, and a step can end after the scheduled time.
+					if (event.getTime() < currentStatus.getSimulationTime()) {
+						event = new FlightEvent(event.getType(), currentStatus.getSimulationTime(), event.getSource(),
+								event.getData(), event.getID());
+					}
 					currentStatus.getFlightDataBranch().addEvent(event);
 				}
 				log.debug("deployed recovery devices: " + currentStatus.getDeployedRecoveryDevices().size()	);

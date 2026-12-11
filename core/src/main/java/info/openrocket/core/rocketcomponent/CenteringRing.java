@@ -196,7 +196,7 @@ public class CenteringRing extends RadiusRingComponent {
 			return 0;
 		}
 		// About the axis through the CG, parallel to the ring axis
-		return face.polar() / face.area() - face.offset2();
+		return face.polar() / face.area() - face.offset2() + getInstanceSpreadRotationalUnitInertia();
 	}
 
 	@Override
@@ -210,7 +210,8 @@ public class CenteringRing extends RadiusRingComponent {
 			return 0;
 		}
 		// About a transverse axis through the CG
-		return face.transverse() / face.area() - face.offset2() / 2 + MathUtil.pow2(getLength()) / 12;
+		return face.transverse() / face.area() - face.offset2() / 2 + MathUtil.pow2(getLength()) / 12
+				+ getInstanceSpreadLongitudinalUnitInertia();
 	}
 
 	@Override

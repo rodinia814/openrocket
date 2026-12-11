@@ -7,6 +7,7 @@ import org.slf4j.LoggerFactory;
 import info.openrocket.core.aerodynamics.AerodynamicForces;
 import info.openrocket.core.aerodynamics.FlightConditions;
 import info.openrocket.core.logging.Warning;
+import info.openrocket.core.logging.WarningSet;
 import info.openrocket.core.masscalc.RigidBody;
 import info.openrocket.core.models.atmosphere.AtmosphericConditions;
 import info.openrocket.core.motor.MotorConfigurationId;
@@ -667,7 +668,11 @@ public class SimulationListenerHelper {
 
 	private static void warn(SimulationStatus status, SimulationListener listener) {
 		if (!listener.isSystemListener()) {
-			log.info("Non-system listener " + listener + " affected the simulation");
+			// Once per simulation: a listener may change the simulation in every step
+			final WarningSet warnings = status.getWarnings();
+			if (warnings == null || !warnings.contains(Warning.LISTENERS_AFFECTED)) {
+				log.info("Non-system listener " + listener + " affected the simulation");
+			}
 			status.addWarning(Warning.LISTENERS_AFFECTED);
 		}
 	}

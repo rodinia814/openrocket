@@ -11,6 +11,9 @@ import info.openrocket.core.aerodynamics.FlightConditions;
 import info.openrocket.core.l10n.Translator;
 import info.openrocket.core.masscalc.RigidBody;
 import info.openrocket.core.models.atmosphere.AtmosphericConditions;
+import info.openrocket.core.rocketcomponent.DeploymentConfiguration;
+import info.openrocket.core.rocketcomponent.RecoveryDevice;
+import info.openrocket.core.rocketcomponent.RocketComponent;
 import info.openrocket.core.simulation.exception.SimulationException;
 import info.openrocket.core.simulation.listeners.SimulationListenerHelper;
 import info.openrocket.core.startup.Application;
@@ -36,6 +39,56 @@ public abstract class AbstractEulerStepper extends AbstractSimulationStepper {
 
 	protected abstract double computeCD(SimulationStatus status);
 	
+	/**
+	 * The highest deployment altitude below z of a recovery device that deploys at an altitude and has not
+	 * deployed yet.
+	 *
+	 * @return the altitude, or NaN if there is none
+	 */
+	private static double nextDeploymentAltitudeBelow(SimulationStatus status, double z) {
+		double next = Double.NaN;
+		for (RocketComponent c : status.getConfiguration().getActiveComponents()) {
+			if (!(c instanceof RecoveryDevice) || status.getDeployedRecoveryDevices().contains(c)) {
+				continue;
+			}
+			DeploymentConfiguration deploy = ((RecoveryDevice) c).getDeploymentConfigurations()
+					.get(status.getConfiguration().getFlightConfigurationID());
+			if (deploy.getDeployEvent() != DeploymentConfiguration.DeployEvent.ALTITUDE) {
+				continue;
+			}
+			final double h = deploy.getDeployAltitude();
+			if (h < z && !(h <= next)) {
+				next = h;
+			}
+		}
+		return next;
+	}
+
+	/**
+	 * Time to descend by dz (> 0) at constant acceleration: the smallest positive root of 1/2 at^2 + vt + dz = 0.
+	 *
+	 * @param fallback  returned if there is no positive root (it then lies beyond the tentative step)
+	 */
+	private static double timeToAltitude(double dz, double v, double a, double fallback) {
+		if (Math.abs(a) < MathUtil.EPSILON) {
+			return (v < 0) ? -dz / v : fallback;
+		}
+		final double disc = v * v - 2 * a * dz;
+		if (disc < 0) {
+			return fallback;
+		}
+		final double sq = Math.sqrt(disc);
+		final double t1 = (-v - sq) / a;
+		final double t2 = (-v + sq) / a;
+		double t = Double.NaN;
+		for (double r : new double[] { t1, t2 }) {
+			if (r > 0 && !(r >= t)) {
+				t = r;
+			}
+		}
+		return Double.isNaN(t) ? fallback : t;
+	}
+
 	@Override
 	public void step(SimulationStatus status, double maxTimeStep) throws SimulationException {
 		
@@ -59,6 +112,7 @@ public abstract class AbstractEulerStepper extends AbstractSimulationStepper {
 		if (Double.isNaN(maxTimeStep)) {
 			store.timeStep = Double.NaN;
 			store.storeData(status);
+			storeAttitudeUnknown(status);
 			
 			landedValues(status, store);
 			return;
@@ -104,7 +158,16 @@ public abstract class AbstractEulerStepper extends AbstractSimulationStepper {
 		final double z = status.getRocketPosition().getZ();
 		double t = store.timeStep;
 		
-		if (newVals.pos.getZ() < 0) {
+		double deployAltitude = nextDeploymentAltitudeBelow(status, z);
+		if (!(newVals.pos.getZ() < deployAltitude)) {
+			deployAltitude = Double.NaN;
+		}
+		if (!Double.isNaN(deployAltitude)) {
+			// If I pass the altitude at which a recovery device is to deploy, the new timestep is the time to
+			// reach it, the solution of 1/2 at^2 + vt + z = deployAltitude
+			t = timeToAltitude(z - deployAltitude, v, a, store.timeStep);
+			log.trace("deployment altitude changes timeStep to " + t);
+		} else if (newVals.pos.getZ() < 0) {
 			// If I've hit the ground, the new timestep is the solution of
 			// 1/2 at^2 + vt + z = 0
 			t = (-v - Math.sqrt(v*v - 2*a*z))/a;
@@ -157,6 +220,10 @@ public abstract class AbstractEulerStepper extends AbstractSimulationStepper {
 			if (Math.abs(newVals.pos.getZ()) < MathUtil.EPSILON) {
 				newVals.pos = newVals.pos.setZ(0);
 			}
+			// Likewise at a deployment altitude, so that the step's altitude event sees the crossing
+			if (!Double.isNaN(deployAltitude) && Math.abs(newVals.pos.getZ() - deployAltitude) < MathUtil.EPSILON) {
+				newVals.pos = newVals.pos.setZ(deployAltitude);
+			}
 		}
 
 		status.setSimulationTime(status.getSimulationTime() + store.timeStep);
@@ -175,6 +242,20 @@ public abstract class AbstractEulerStepper extends AbstractSimulationStepper {
 			store.timeStep = maxTimeStep;
 		}
 		store.storeData(status);
+		storeAttitudeUnknown(status);
+	}
+
+	/**
+	 * This stepper does not integrate the rocket's attitude, so the values that depend on it are unknown, like the
+	 * rates (the orientation it holds is the one at the start of descent).
+	 */
+	private static void storeAttitudeUnknown(SimulationStatus status) {
+		FlightDataBranch data = status.getFlightDataBranch();
+		data.setValue(FlightDataType.TYPE_ORIENTATION_THETA, Double.NaN);
+		data.setValue(FlightDataType.TYPE_ORIENTATION_PHI, Double.NaN);
+		data.setValue(FlightDataType.TYPE_ACCELERATION_BODYX, Double.NaN);
+		data.setValue(FlightDataType.TYPE_ACCELERATION_BODYY, Double.NaN);
+		data.setValue(FlightDataType.TYPE_ACCELERATION_BODYZ, Double.NaN);
 	}
 
 	@Override

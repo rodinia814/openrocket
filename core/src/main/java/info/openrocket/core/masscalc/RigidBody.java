@@ -78,8 +78,16 @@ public class RigidBody {
 		return Izz;
 	}
 
+	/**
+	 * The single transverse (pitch/yaw) moment of inertia used by the axisymmetric flight model: the mean of Iyy
+	 * and Izz. It equals both for an axisymmetric body, or one with three-fold or higher symmetry, and does not
+	 * depend on the azimuth of off-axis masses. Components use the same convention for their own transverse unit
+	 * inertia.
+	 *
+	 * @return (Iyy + Izz) / 2
+	 */
 	public double getLongitudinalInertia() {
-		return Iyy;
+		return (Iyy + Izz) / 2;
 	}
 
 	public double getMass() {
