@@ -1245,7 +1245,11 @@ public class MassCalculatorTest extends BaseTestCase {
 		double boosterMOI_xx = burnout.getRotationalInertia();
 		assertEquals(expMOI_axial, boosterMOI_xx, EPSILON, " Booster x-axis MOI is incorrect: ");
 
-		double expMOI_tr = 14.662020679052493;
+		// The CG override moves the (rescaled) booster set rigidly from its geometric CG (x = 0.5111) to
+		// x = 5.92, which leaves its inertia about its own CG unchanged: this is the transverse MOI with the
+		// mass override alone. (The previous expectation, 14.662, was that value plus M*e^2 with e = 5.41 m:
+		// the inertia of the unmoved parts taken about the overridden CG.)
+		double expMOI_tr = 0.033674647484448;
 		double boosterMOI_tr = burnout.getLongitudinalInertia();
 		assertEquals(expMOI_tr, boosterMOI_tr, EPSILON, " Booster transverse MOI is incorrect: ");
 	}

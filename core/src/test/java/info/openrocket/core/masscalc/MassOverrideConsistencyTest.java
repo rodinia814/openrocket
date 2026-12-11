@@ -148,4 +148,74 @@ public class MassOverrideConsistencyTest extends BaseTestCase {
 		assertSameMassProperties(structure(), combine(nosePart, tubePart, NOSE_LENGTH), "combined parts");
 	}
 
+	/**
+	 * Overriding a subassembly's CG to its geometric CG plus d must give the same mass properties as the
+	 * subassembly moved by d. Previously the CG moved but the inertia was still computed from the unmoved
+	 * parts, adding M*d^2 to the subassembly's pitch inertia. The reference combines the nose cone and the
+	 * tube subassembly, built separately, with the parallel-axis theorem.
+	 */
+	@Test
+	public void testSubassemblyCGOverrideEqualsMovingTheSubassembly() {
+		final double d = 0.05;
+
+		RigidBody nosePart = noseOnly();
+		build(false, true);
+		RigidBody tubePart = structure();
+		double subtreeCG = tubePart.getCM().getX();
+		RigidBody reference = combine(nosePart, tubePart, NOSE_LENGTH + d);
+
+		build();
+		tube.setCGOverridden(true);
+		tube.setSubcomponentsOverriddenCG(true);
+		// The override is measured from the front of the tube
+		tube.setOverrideCGX(subtreeCG + d);
+
+		assertSameMassProperties(reference, structure(), "CG override");
+	}
+
+	/** A stage-level CG override moves the whole rocket structure rigidly, so its central inertia is unchanged. */
+	@Test
+	public void testStageCGOverrideKeepsCentralInertia() {
+		build();
+		RigidBody before = structure();
+
+		stage.setCGOverridden(true);
+		stage.setSubcomponentsOverriddenCG(true);
+		stage.setOverrideCGX(before.getCM().getX() + 0.03);
+
+		RigidBody after = structure();
+		assertEquals(before.getMass(), after.getMass(), EPS);
+		assertEquals(before.getCM().getX() + 0.03, after.getCM().getX(), EPS);
+		assertEquals(before.getRotationalInertia(), after.getRotationalInertia(), EPS);
+		assertEquals(before.getLongitudinalInertia(), after.getLongitudinalInertia(), EPS);
+	}
+
+	/** Mass and CG overrides together equal a subassembly that is both scaled and moved. */
+	@Test
+	public void testSubassemblyMassAndCGOverrideTogether() {
+		final double k = 0.8;
+		final double d = -0.04;
+
+		RigidBody nosePart = noseOnly();
+		build(false, true);
+		double tubeMass = tube.getComponentMass();
+		double payloadMass = payload.getComponentMass();
+		double subtreeCG = structure().getCM().getX();
+		// Reference: each part individually overridden to k times its mass, then moved
+		tube.setMassOverridden(true);
+		tube.setOverrideMass(k * tubeMass);
+		payload.setMassOverridden(true);
+		payload.setOverrideMass(k * payloadMass);
+		RigidBody reference = combine(nosePart, structure(), NOSE_LENGTH + d);
+
+		build();
+		tube.setMassOverridden(true);
+		tube.setSubcomponentsOverriddenMass(true);
+		tube.setOverrideMass(k * (tubeMass + payloadMass));
+		tube.setCGOverridden(true);
+		tube.setSubcomponentsOverriddenCG(true);
+		tube.setOverrideCGX(subtreeCG + d);
+
+		assertSameMassProperties(reference, structure(), "scaled and moved subassembly");
+	}
 }

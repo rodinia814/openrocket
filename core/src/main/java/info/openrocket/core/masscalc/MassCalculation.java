@@ -84,6 +84,41 @@ public class MassCalculation {
 			this.bodies.set(i, this.bodies.get(i).scaleMass(factor));
 	}
 
+	/**
+	 * @return the total mass of the accumulated inertia bodies
+	 */
+	double getBodiesMass() {
+		double mass = 0;
+		for (RigidBody body : this.bodies) {
+			mass += body.getMass();
+		}
+		return mass;
+	}
+
+	/**
+	 * @return the sum of mass times axial position of the accumulated inertia bodies
+	 */
+	double getBodiesMomentX() {
+		double moment = 0;
+		for (RigidBody body : this.bodies) {
+			moment += body.getMass() * body.getCM().getX();
+		}
+		return moment;
+	}
+
+	/**
+	 * Move every accumulated inertia body along the rocket axis, keeping its inertia about its own CG.
+	 *
+	 * @param dx  axial distance to move
+	 */
+	void translateBodies( final double dx ) {
+		for (int i = 0; i < this.bodies.size(); i++) {
+			final RigidBody body = this.bodies.get(i);
+			this.bodies.set(i, new RigidBody(body.getCM().setX(body.getCM().getX() + dx),
+					body.getIxx(), body.getIyy(), body.getIzz()));
+		}
+	}
+
 	public void addMass( final CoordinateIF pointMass ) {
 		if( MIN_MASS > this.centerOfMass.getWeight() ){
 		    this.centerOfMass = pointMass;
@@ -412,12 +447,25 @@ public class MassCalculation {
 			}
 
 			if (component.isCGOverridden()) {
+				final CoordinateIF ownBodyBefore = (ownBodyCM != null) ? ownBodyCM : compCM;
 				compCM = compCM.setX( compZero.getX() + component.getOverrideCGX() );
-				// The component's own body follows the overridden CG
-				ownBodyCM = null;
 
 				if (component.isSubcomponentsOverriddenCG()) {
+					// The override is the CG of this component and its subcomponents together. Move them
+					// rigidly so that their mass distribution keeps its shape and its centroid is at the
+					// override; their inertia about their own CG is then unchanged.
+					final double bodiesMass = inertiaMass + children.getBodiesMass();
+					if (bodiesMass > MIN_MASS) {
+						final double centroidX = (inertiaMass * ownBodyBefore.getX() + children.getBodiesMomentX())
+								/ bodiesMass;
+						final double dx = compCM.getX() - centroidX;
+						ownBodyCM = ownBodyBefore.setX(ownBodyBefore.getX() + dx);
+						children.translateBodies(dx);
+					}
 					children.setCM(children.getCM().setX(compCM.getX()));
+				} else {
+					// The override is the CG of this component alone: its own body moves to it
+					ownBodyCM = null;
 				}
 			}
 			this.addMass(compCM);
