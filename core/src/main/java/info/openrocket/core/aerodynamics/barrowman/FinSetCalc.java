@@ -400,7 +400,8 @@ public class FinSetCalc extends RocketComponentCalc {
 			macSpan += y * length;
 			macLead += chordLead[i] * length;
 			area += length;
-			rollSum += chordLength[i] * pow2(radius + y);
+			// trapezoidal rule, as for the roll damping above the stall angle
+			rollSum += stripWeight(i) * chordLength[i] * pow2(radius + y);
 			
 			if (i > 0) {
 				double dx = (chordTrail[i] + chordLead[i]) / 2 - (chordTrail[i - 1] + chordLead[i - 1]) / 2;
@@ -625,6 +626,14 @@ public class FinSetCalc extends RocketComponentCalc {
 		return cnaInterpolator.interpolate(mach, subV, superV, subD, superD, 0);
 	}
 	
+	/**
+	 * Weight of spanwise sample i in the trapezoidal rule over the DIVISIONS samples from root to tip (in units of
+	 * the sample spacing).
+	 */
+	private static double stripWeight(int i) {
+		return (i == 0 || i == DIVISIONS - 1) ? 0.5 : 1;
+	}
+
 	private double calculateDampingMoment(FlightConditions conditions) {
 		double rollRate = conditions.getRollRate();
 		double vel = conditions.getVelocity();
@@ -643,11 +652,11 @@ public class FinSetCalc extends RocketComponentCalc {
 		if (absRate * (bodyRadius + span) / vel > 15 * Math.PI / 180) {
 			double sum = 0;
 			for (int i = 0; i < DIVISIONS; i++) {
-				double dist = bodyRadius + span * i / DIVISIONS;
+				double dist = bodyRadius + span * i / (DIVISIONS - 1);
 				double aoa = Math.min(absRate * dist / vel, 15 * Math.PI / 180);
-				sum += chordLength[i] * dist * aoa;
+				sum += stripWeight(i) * chordLength[i] * dist * aoa;
 			}
-			sum = sum * (span / DIVISIONS) * 2 * Math.PI / conditions.getBeta() /
+			sum = sum * (span / (DIVISIONS - 1)) * 2 * Math.PI / conditions.getBeta() /
 					(conditions.getRefArea() * conditions.getRefLength());
 
 			return MathUtil.sign(rollRate) * sum;
@@ -669,7 +678,7 @@ public class FinSetCalc extends RocketComponentCalc {
 				double y = i * span / (DIVISIONS - 1);
 				double angle = rollRate * (bodyRadius + y) / vel;
 				
-				sum += (k1 * angle + k2 * angle * angle + k3 * angle * angle * angle)
+				sum += stripWeight(i) * (k1 * angle + k2 * angle * angle + k3 * angle * angle * angle)
 						* chordLength[i] * (bodyRadius + y);
 			}
 			

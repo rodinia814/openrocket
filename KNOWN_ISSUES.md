@@ -94,6 +94,19 @@ the shapes already diverge at Mach 0.6 (ogive 0.100, ellipsoid 0.083), while a H
 **What a fix would need:** reference data for low-fineness tangent noses, and a decision on how to extend the model
 below fineness 2.
 
+## Aerodynamics: fin roll damping stall cap applies at supersonic speed
+
+**What:** When the fin tips meet the air at more than 15 degrees because of roll, the roll damping is computed by a
+branch that caps each spanwise strip's angle at 15 degrees and uses subsonic thin-airfoil lift (2 pi / beta). The
+branch is chosen before the Mach number is considered, so at supersonic speed it replaces the Busemann
+(second-order supersonic) roll damping. At Mach 2 with a 20 degree tip angle the result is 2.3 times the Busemann
+value.
+
+**Affects:** Supersonic flight with roll rates high enough for 15 degree tip angles, which is rare.
+
+**What a fix would need:** a decision on the supersonic model at large strip angles: whether a stall cap applies
+there at all, and at what angle (supersonic fins do not stall the way subsonic ones do).
+
 ## Simulation: thrust-curve points closer than the minimum time step
 
 **What:** The integrator aims to end a step at every point of each motor's thrust curve, but never takes a step
