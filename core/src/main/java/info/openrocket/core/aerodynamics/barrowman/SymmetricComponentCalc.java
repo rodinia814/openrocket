@@ -85,11 +85,14 @@ public class SymmetricComponentCalc extends RocketComponentCalc {
 			param = ((Transition) component).getShapeParameter();
 			frontalArea = Math.abs(Math.PI * (foreRadius * foreRadius - aftRadius * aftRadius));
 
-			double r = component.getRadius(0.99 * length);
+			// The angle at which the shape meets the aft body: its slope at the aft end, from a difference over a
+			// small enough part of the length to be the tangent
+			final double dx = 1e-6 * length;
+			double r = component.getRadius(length - dx);
 			if (shape.equals(Transition.Shape.OGIVE) && param == 1.0) {
 				sinphi = 0; // special case: tangent ogive
 			} else {
-				sinphi = (aftRadius - r) / MathUtil.hypot(aftRadius - r, 0.01 * length);
+				sinphi = (aftRadius - r) / MathUtil.hypot(aftRadius - r, dx);
 			}
 		} else {
 			throw new UnsupportedOperationException("Unknown component type " +

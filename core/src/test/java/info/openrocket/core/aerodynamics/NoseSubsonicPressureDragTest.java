@@ -72,12 +72,10 @@ public class NoseSubsonicPressureDragTest {
 	@ParameterizedTest
 	@CsvSource({ "POWER, 0.5, 0.5", "POWER, 0.5, 1", "POWER, 0.5, 3", "POWER, 0.75, 0.5", "POWER, 0.75, 1",
 			"POWER, 0.75, 3", "PARABOLIC, 0.5, 0.5", "PARABOLIC, 0.5, 1", "PARABOLIC, 0.5, 3",
-			"PARABOLIC, 0.75, 1" })
+			"PARABOLIC, 0.75, 0.5", "PARABOLIC, 0.75, 1", "PARABOLIC, 0.75, 3", "PARABOLIC, 0.9, 1" })
 	public void testLowSubsonicPressureDrag(Transition.Shape shape, double param, double fineness) {
 		final double expected = analyticCD0(shape, param, fineness);
-		// 4%: the code takes the joint angle from the secant over the last 1% of the length, not the tangent; for
-		// parabolic K' = 0.75 the secant slope is 1.5% steeper (0.5075 vs 0.5 R/L), 3% in sin^2
-		assertEquals(expected, pressureCD(shape, param, fineness, 0.3), 0.04 * expected,
+		assertEquals(expected, pressureCD(shape, param, fineness, 0.3), 0.001 * expected,
 				shape + " " + param + " fineness " + fineness);
 	}
 
