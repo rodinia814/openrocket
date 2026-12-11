@@ -27,6 +27,8 @@
 - Saved deployment speed warnings reload in the user's units ([#2475](https://github.com/openrocket/openrocket/issues/2475)).
 - Motor delays of 90 s or more in the motor database are treated as plugged ([#3480](https://github.com/openrocket/openrocket/issues/3480)).
 - A simulation extension or listener that changes a component during the flight, like the RollControl example turning its fins, is now flown with that change: the fins are placed where the change puts them, and the mass, CG and inertia follow it, instead of staying as they were at launch.
+- Setting a deployment, separation or ignition default in the flight configuration panels now marks the simulations of every configuration that uses the default as outdated, not just the selected one's.
+- Showing all stages at once, as printing the design report does, now marks the configuration's simulations as outdated and updates its length.
 
 **Corrections from a physics and output audit**
 
