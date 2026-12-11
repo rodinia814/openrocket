@@ -26,6 +26,7 @@
 - "Convert to freeform" keeps the CD override, fillets, tab offset and fin rotation (related to [#930](https://github.com/openrocket/openrocket/issues/930)).
 - Saved deployment speed warnings reload in the user's units ([#2475](https://github.com/openrocket/openrocket/issues/2475)).
 - Motor delays of 90 s or more in the motor database are treated as plugged ([#3480](https://github.com/openrocket/openrocket/issues/3480)).
+- A simulation extension or listener that changes a component during the flight, like the RollControl example turning its fins, is now flown with that change: the fins are placed where the change puts them, and the mass, CG and inertia follow it, instead of staying as they were at launch.
 
 **Corrections from a physics and output audit**
 
