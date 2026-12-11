@@ -160,21 +160,17 @@ public class GeneralRocketLoader {
 		if (buffer[0] == ZIP_SIGNATURE[0] && buffer[1] == ZIP_SIGNATURE[1]) {
 			isContainer = true;
 			setAttachmentFactory();
-			// Search for entry with name *.ork
-			ZipInputStream in = new ZipInputStream(source);
-			ZipEntry entry = in.getNextEntry();
-			if (entry == null) {
-				throw new RocketLoadException("Unsupported or corrupt file.");
+			// Search for the first entry with name *.ork, *.rkt or *.CDX1
+			try (ZipInputStream in = new ZipInputStream(source)) {
+				ZipEntry entry;
+				while ((entry = in.getNextEntry()) != null) {
+					if (entry.getName().matches(".*\\.([oO][rR][kK]|[rR][kK][tT]|[cC][dD][xX]1)$")) {
+						loadRocket(in, fileName);
+						return;
+					}
+				}
 			}
-			if (entry.getName().matches(".*\\.[oO][rR][kK]$")) {
-				loadRocket(in, fileName);
-			} else if (entry.getName().matches(".*\\.[rR][kK][tT]$")) {
-				loadRocket(in, fileName);
-			} else if (entry.getName().matches(".*\\.[cC][dD][xX]1$")) {
-				loadRocket(in, fileName);
-			}
-			in.close();
-			return;
+			throw new RocketLoadException("Unsupported or corrupt file: no rocket design found in the archive.");
 		}
 
 		isContainer = false;
