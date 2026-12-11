@@ -118,6 +118,8 @@ value.
 
 **Affects:** Supersonic flight with roll rates high enough for 15 degree tip angles, which is rare.
 
+**Upstream:** reported as [#3533](https://github.com/openrocket/openrocket/issues/3533), which also noted the inconsistent strip spacing in this branch (fixed here).
+
 **What a fix would need:** a decision on the supersonic model at large strip angles: whether a stall cap applies
 there at all, and at what angle (supersonic fins do not stall the way subsonic ones do).
 
@@ -145,7 +147,7 @@ its tail.
 **What a fix would need:** decisions on the model: whether the rocket is launched from a rod, a rail or a tower
 (a lugged rocket may fly from a tower, so the guides cannot be applied unconditionally, and there is no input for
 the launcher type yet), and which guide ends the guidance (the aft-most one, or, as upstream feature request
-`#2507` proposes, the second from the bottom). Then the length would be used for clearance and for the on-guide
+[#2507](https://github.com/openrocket/openrocket/issues/2507) proposes, the second from the bottom). Then the length would be used for clearance and for the on-guide
 step limit in `AbstractRKSimulationStepper`.
 
 ## Files: mass components saved by older versions

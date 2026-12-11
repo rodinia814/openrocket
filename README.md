@@ -27,6 +27,17 @@
 - Saved deployment speed warnings reload in the user's units ([#2475](https://github.com/openrocket/openrocket/issues/2475)).
 - Motor delays of 90 s or more in the motor database are treated as plugged ([#3480](https://github.com/openrocket/openrocket/issues/3480)).
 
+**Corrections from a physics and output audit**
+
+- Mass and inertia: subassembly mass and CG overrides, clustered and offset motors, components with several instances, tube fin sets and transition shoulder caps now give the correct mass properties, and pitch and yaw use the mean of the two transverse inertias.
+- Flight events: apogee is timed at the peak; an altitude-triggered (dual-deploy) recovery device opens at its set altitude whatever the time step; launch guide clearance and the velocity off the rod are taken when the guide length has been travelled (related to [#2507](https://github.com/openrocket/openrocket/issues/2507)); the integration steps follow the thrust curves of motors ignited after launch.
+- Aerodynamics: blunter power series (n ≥ 0.5) and parabolic (K′ < 1) nose cones, which meet the body at an angle, now have subsonic pressure drag; rail button drag is no longer scaled twice for stagnation pressure; fin roll damping is integrated the same way in every branch (related to [#3533](https://github.com/openrocket/openrocket/issues/3533)), and tube fin roll damping includes its moment arm; a CD override no longer changes the friction drag of other components.
+- Outputs: orientation θ is labelled as the elevation it holds; orientation and body accelerations are left empty under a parachute instead of repeating the last attitude; the 3D flight animation points the rocket along its recorded attitude; motor delays from `.eng` and `.rse` files are read like the motor database's (related to [#3480](https://github.com/openrocket/openrocket/issues/3480)); launch sites below sea level get a proper atmosphere; a listener's effect on a simulation is logged once instead of every step.
+- Files: a custom expression whose name, symbol, unit or formula contains `&` or `<` no longer makes the saved design unloadable, and a zipped design is found wherever it is in the archive.
+- Documentation: what the orientation and body acceleration values are (related to [#2980](https://github.com/openrocket/openrocket/issues/2980)), how the mass listener hooks are called, the precision of stored simulation results (related to [#3142](https://github.com/openrocket/openrocket/issues/3142)), and the current launch lug drag model.
+
+Limitations found but not changed, because they need a modelling decision, are listed in [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
+
 Each fix has a regression test. Details are in this fork's pull requests.
 
 --------
