@@ -419,7 +419,9 @@ public class MotorConfigurationPanel extends FlightConfigurablePanel<MotorMount>
 		}
 
 		if (update) {
-			fireTableDataChanged(ComponentChangeEvent.MOTOR_CHANGE, fcIds.toArray(new FlightConfigurationId[0]));
+			// A changed default applies to every configuration without its own setting
+			fireTableDataChanged(ComponentChangeEvent.MOTOR_CHANGE,
+					ignitionDialog.isDefaultChanged() ? null : fcIds.toArray(new FlightConfigurationId[0]));
 		} else {
 			table.requestFocusInWindow();
 		}

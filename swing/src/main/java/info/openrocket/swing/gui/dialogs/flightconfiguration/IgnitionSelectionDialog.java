@@ -47,6 +47,7 @@ public class IgnitionSelectionDialog extends JDialog {
 	private double startIgnitionDelay;
 
 	private boolean isOverrideDefault;
+	private boolean defaultChanged;
 	
 	public IgnitionSelectionDialog(Window parent, final FlightConfigurationId curFCID, MotorMount _mount) {
 		super(parent, trans.get("edtmotorconfdlg.title.Selectignitionconf"), Dialog.ModalityType.APPLICATION_MODAL);
@@ -106,6 +107,7 @@ public class IgnitionSelectionDialog extends JDialog {
 			public void actionPerformed(ActionEvent e) {
 				
 				if (defaultButton.isSelected()) {
+					defaultChanged = true;
 					// retrieve our just-set values
 					double cid = curMotorInstance.getIgnitionDelay();
 					IgnitionEvent cie = curMotorInstance.getIgnitionEvent();
@@ -156,5 +158,14 @@ public class IgnitionSelectionDialog extends JDialog {
 	 */
 	public boolean isOverrideDefault() {
 		return isOverrideDefault;
+	}
+
+	/**
+	 * Returns true if OK applied the change to the default, which every flight configuration without
+	 * its own setting uses.
+	 * @return true if the default was changed.
+	 */
+	public boolean isDefaultChanged() {
+		return defaultChanged;
 	}
 }

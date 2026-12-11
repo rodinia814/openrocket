@@ -225,7 +225,9 @@ public class SeparationConfigurationPanel extends FlightConfigurablePanel<AxialS
 		}
 
 		if (update) {
-			fireTableDataChanged(ComponentChangeEvent.AEROMASS_CHANGE, fcIds.toArray(new FlightConfigurationId[0]));
+			// A changed default applies to every configuration without its own setting
+			fireTableDataChanged(ComponentChangeEvent.AEROMASS_CHANGE,
+					d.isDefaultChanged() ? null : fcIds.toArray(new FlightConfigurationId[0]));
 		} else {
 			table.requestFocusInWindow();
 		}
