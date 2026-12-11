@@ -1159,7 +1159,11 @@ public class MassCalculatorTest extends BaseTestCase {
 
 		final double expIxx = 0.006380379;
 		assertEquals(expIxx, actualInertia.getIxx(), EPSILON, "Booster stage propellant axial MOI is incorrect: ");
-		final double expIyy = 0.001312553;
+		// The 8 booster motors (two 4-ring clusters) are at z = +-0.015 m from the booster axes, which lie along y.
+		// Each motor's distance in z adds m * 0.015^2 to Iyy; previously the clusters' spread was only added to
+		// Ixx. (Spread along y adds to Izz, which is not reported separately.)
+		// 8 * 0.123 kg * (unit It 0.0013338958 + 0.015^2)
+		final double expIyy = 0.0015339535;
 		assertEquals(expIyy, actualInertia.getIyy(),
 				EPSILON, "Booster stage propellant longitudinal MOI is incorrect: ");
 	}
@@ -1179,7 +1183,11 @@ public class MassCalculatorTest extends BaseTestCase {
 		double boosterMOIRotational = spent.getRotationalInertia();
 		assertEquals(expMOIRotational, boosterMOIRotational, EPSILON, " Booster x-axis MOI is incorrect: ");
 
-		double expMOI_tr = 0.05741546005688325;
+		// The 8 booster motors (two 4-ring clusters) are at z = +-0.015 m from the booster axes, which lie along y.
+		// Each motor's distance in z adds m * 0.015^2 to Iyy; previously the clusters' spread was only added to
+		// Ixx. (Spread along y adds to Izz, which is not reported separately.)
+		// Burnout: previous value + 8 * 0.064 kg * 0.015^2
+		double expMOI_tr = 0.057530660056883245;
 		double boosterMOI_tr = spent.getLongitudinalInertia();
 		assertEquals(expMOI_tr, boosterMOI_tr, EPSILON, " Booster transverse MOI is incorrect: ");
 	}
@@ -1197,7 +1205,11 @@ public class MassCalculatorTest extends BaseTestCase {
 
 		final double expIxx = 0.012254081474290652;
 		final double actIxx = launchData.getRotationalInertia();
-		final double expIyy = 0.06363179384136365;
+		// The 8 booster motors (two 4-ring clusters) are at z = +-0.015 m from the booster axes, which lie along y.
+		// Each motor's distance in z adds m * 0.015^2 to Iyy; previously the clusters' spread was only added to
+		// Ixx. (Spread along y adds to Izz, which is not reported separately.)
+		// Launch: previous value + 8 * 0.123 kg * 0.015^2
+		final double expIyy = 0.06385319384136365;
 		final double actIyy = launchData.getLongitudinalInertia();
 
 		assertEquals(expIxx, actIxx, EPSILON, " Booster x-axis MOI is incorrect: ");

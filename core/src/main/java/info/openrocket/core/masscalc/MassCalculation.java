@@ -291,23 +291,20 @@ public class MassCalculation {
 //		System.err.println(String.format("%-40s|Motor: %s....  Mass @%f = %.6f", prefix, motorConfig.toDescription(), motorTime, eachMass ));
 
 
-		// coordinates in rocket frame; Ir, It about CoM.
-		final CoordinateIF clusterLocalCM = new Coordinate( mountXPosition + motorXPosition + eachCMx, 0, 0, eachMass*instanceCount);
-		
-		double clusterBaseIr = motorConfig.getUnitRotationalInertia()*instanceCount*eachMass;
-		
-		double clusterIt = motorConfig.getUnitLongitudinalInertia()*instanceCount*eachMass;
-		
-		// if more than 1 motor => motors are not at the centerline => adjust via parallel-axis theorem
-		double clusterIr = clusterBaseIr; 
-		if( 1 < instanceCount ){
-			for( CoordinateIF coord : offsets ){
-				double distance = Math.hypot( coord.getY(), coord.getZ());
-				clusterIr += eachMass*Math.pow( distance, 2);
-			}
+		// Each motor is a body at its own position in the mount (the instance offsets include the mount's radial
+		// offset), with its own inertia about its CG. Combining them applies the parallel axis theorem per axis,
+		// so the cluster's CG includes the offsets and each transverse inertia gets its own spread term.
+		final double eachIr = motorConfig.getUnitRotationalInertia() * eachMass;
+		final double eachIt = motorConfig.getUnitLongitudinalInertia() * eachMass;
+		RigidBody clusterMOI = RigidBody.EMPTY;
+		for (int i = 0; i < instanceCount; i++) {
+			final CoordinateIF offset = (i < offsets.length) ? offsets[i] : Coordinate.ZERO;
+			final CoordinateIF eachLocalCM = new Coordinate(mountXPosition + motorXPosition + eachCMx,
+					offset.getY(), offset.getZ(), eachMass);
+			final RigidBody each = new RigidBody(transform.transform(eachLocalCM), eachIr, eachIt, eachIt);
+			clusterMOI = clusterMOI.isEmpty() ? each : clusterMOI.add(each);
 		}
-		
-		final CoordinateIF clusterCM = transform.transform( clusterLocalCM  );
+		final CoordinateIF clusterCM = clusterMOI.getCM();
 		addMass( clusterCM );
 
 		if(null != this.analysisMap) {
@@ -320,7 +317,6 @@ public class MassCalculation {
 			entry.updateAverageCM(clusterCM);
 		}
 
-		RigidBody clusterMOI = new RigidBody( clusterCM, clusterIr, clusterIt, clusterIt );
 		addInertia( clusterMOI );
 		
 		return this;
