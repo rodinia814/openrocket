@@ -41,10 +41,11 @@ public abstract class AbstractSimulationStepper implements SimulationStepper {
 	private final MutableCoordinate tempVelocity = new MutableCoordinate();
 	private final MutableCoordinate tempRotation = new MutableCoordinate();
 
-	// Structural mass does not change between stage-separation events, so cache it
-	// and recompute only when the FlightConfiguration's ModID changes.
+	// Structural mass changes only when a stage separates or a component changes (a listener may change one during the
+	// flight), so cache it and recompute only when the FlightConfiguration's or the rocket's ModID changes.
 	private RigidBody cachedStructureMass = null;
 	private ModID cachedStructureConfigModID = ModID.INVALID;
+	private ModID cachedStructureRocketModID = ModID.INVALID;
 
 	/*
 	 * calculate acceleration at a given point in time
@@ -259,12 +260,15 @@ public abstract class AbstractSimulationStepper implements SimulationStepper {
 			return structureMass;
 		}
 
-		// Structural mass is constant between stage-separation events. Recompute only
-		// when the FlightConfiguration's ModID changes (stage deactivated, etc.).
+		// Recompute only when the FlightConfiguration's ModID (stage deactivated, etc.) or the rocket's ModID (a
+		// component changed) changes.
 		ModID currentModID = status.getConfiguration().getModID();
-		if (cachedStructureMass == null || currentModID != cachedStructureConfigModID) {
+		ModID currentRocketModID = status.getConfiguration().getRocket().getModID();
+		if (cachedStructureMass == null || currentModID != cachedStructureConfigModID ||
+				currentRocketModID != cachedStructureRocketModID) {
 			cachedStructureMass = MassCalculator.calculateStructure(status.getConfiguration());
 			cachedStructureConfigModID = currentModID;
+			cachedStructureRocketModID = currentRocketModID;
 		}
 		structureMass = cachedStructureMass;
 
