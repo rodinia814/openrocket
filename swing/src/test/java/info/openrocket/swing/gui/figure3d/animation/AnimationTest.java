@@ -98,6 +98,27 @@ class AnimationTest {
 		assertEquals((float) -n, direction.z, EPSILON);
 	}
 
+	/** Where the attitude is not simulated (NaN, under a parachute) the rocket is drawn along its velocity. */
+	@Test
+	void flightPoseFacesVelocityWhereAttitudeUnknown() {
+		FlightDataBranch branch = new FlightDataBranch("flight",
+				FlightDataType.TYPE_TIME,
+				FlightDataType.TYPE_POSITION_X,
+				FlightDataType.TYPE_POSITION_Y,
+				FlightDataType.TYPE_ALTITUDE,
+				FlightDataType.TYPE_ORIENTATION_THETA,
+				FlightDataType.TYPE_ORIENTATION_PHI);
+		// falling straight down
+		addPoint(branch, 0.0, 0.0, 0.0, 100.0, Double.NaN, Double.NaN);
+		addPoint(branch, 1.0, 0.0, 0.0, 95.0, Double.NaN, Double.NaN);
+
+		Vector3f direction = FlightPoseProvider.fromFlightDataBranch(branch).getOrientation(0.5)
+				.transform(new Vector3f(0.0f, 1.0f, 0.0f));
+		assertEquals(0.0f, direction.x, EPSILON);
+		assertEquals(-1.0f, direction.y, EPSILON);
+		assertEquals(0.0f, direction.z, EPSILON);
+	}
+
 	@Test
 	void flightPoseSupportsPolarLateralPositionFallback() {
 		FlightDataBranch branch = new FlightDataBranch("flight",

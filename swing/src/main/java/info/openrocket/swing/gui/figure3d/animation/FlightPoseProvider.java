@@ -88,9 +88,10 @@ public final class FlightPoseProvider implements PoseProvider {
 	@Override
 	public Quaternionf getOrientation(double time) {
 		// Preferred: the recorded orientation (elevation and bearing, as SimulationStatus computes them)
-		if (thetaElevation != null && phiBearing != null) {
-			float el = sample(t, thetaElevation, time); // angle above the horizon
-			float br = sample(t, phiBearing,  time);    // clockwise from north
+		// (unknown, NaN, where the simulation does not integrate the attitude, e.g. under a parachute)
+		float el = (thetaElevation != null) ? sample(t, thetaElevation, time) : Float.NaN; // above the horizon
+		float br = (phiBearing != null) ? sample(t, phiBearing, time) : Float.NaN;        // clockwise from north
+		if (Float.isFinite(el) && Float.isFinite(br)) {
 			float horizontal = (float) Math.cos(el);
 			// east, up, -north in engine axes
 			Vector3f dir = new Vector3f(horizontal * (float) Math.sin(br), (float) Math.sin(el),

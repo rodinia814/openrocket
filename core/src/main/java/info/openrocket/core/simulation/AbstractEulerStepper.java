@@ -112,6 +112,7 @@ public abstract class AbstractEulerStepper extends AbstractSimulationStepper {
 		if (Double.isNaN(maxTimeStep)) {
 			store.timeStep = Double.NaN;
 			store.storeData(status);
+			storeAttitudeUnknown(status);
 			
 			landedValues(status, store);
 			return;
@@ -241,6 +242,20 @@ public abstract class AbstractEulerStepper extends AbstractSimulationStepper {
 			store.timeStep = maxTimeStep;
 		}
 		store.storeData(status);
+		storeAttitudeUnknown(status);
+	}
+
+	/**
+	 * This stepper does not integrate the rocket's attitude, so the values that depend on it are unknown, like the
+	 * rates (the orientation it holds is the one at the start of descent).
+	 */
+	private static void storeAttitudeUnknown(SimulationStatus status) {
+		FlightDataBranch data = status.getFlightDataBranch();
+		data.setValue(FlightDataType.TYPE_ORIENTATION_THETA, Double.NaN);
+		data.setValue(FlightDataType.TYPE_ORIENTATION_PHI, Double.NaN);
+		data.setValue(FlightDataType.TYPE_ACCELERATION_BODYX, Double.NaN);
+		data.setValue(FlightDataType.TYPE_ACCELERATION_BODYY, Double.NaN);
+		data.setValue(FlightDataType.TYPE_ACCELERATION_BODYZ, Double.NaN);
 	}
 
 	@Override
