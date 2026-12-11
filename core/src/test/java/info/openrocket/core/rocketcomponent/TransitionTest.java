@@ -175,4 +175,63 @@ public class TransitionTest extends BaseTestCase {
 		transition.calculateProperties();
 	}
 
+	private static Transition shoulderedTransition(double foreRadius, double aftRadius) {
+		Transition t = new Transition();
+		t.setShapeType(Transition.Shape.CONICAL);
+		t.setForeRadiusAutomatic(false);
+		t.setAftRadiusAutomatic(false);
+		t.setForeRadius(foreRadius);
+		t.setAftRadius(aftRadius);
+		t.setLength(0.06);
+		t.setThickness(0.002);
+		return t;
+	}
+
+	/**
+	 * A transition with a capped shoulder on its fore end and the mirror-image transition with the same capped
+	 * shoulder on its aft end are the same solid, so they must have the same mass and moments of inertia.
+	 * The aft shoulder cap used to take its inertia from the fore shoulder's thickness.
+	 */
+	@Test
+	public void testCappedShoulderMassPropertiesAreMirrorSymmetric() {
+		Transition fore = shoulderedTransition(0.02, 0.03);
+		fore.setForeShoulderRadius(0.018);
+		fore.setForeShoulderLength(0.03);
+		fore.setForeShoulderThickness(0.004);
+		fore.setForeShoulderCapped(true);
+		fore.setAftShoulderThickness(0.0005);
+
+		Transition aft = shoulderedTransition(0.03, 0.02);
+		aft.setAftShoulderRadius(0.018);
+		aft.setAftShoulderLength(0.03);
+		aft.setAftShoulderThickness(0.004);
+		aft.setAftShoulderCapped(true);
+		aft.setForeShoulderThickness(0.0005);
+
+		assertEquals(fore.getComponentMass(), aft.getComponentMass(), 1e-12);
+		// Mirroring maps x to length - x
+		assertEquals(fore.getLength() - fore.getComponentCG().getX(), aft.getComponentCG().getX(), 1e-9);
+		assertEquals(fore.getRotationalUnitInertia(), aft.getRotationalUnitInertia(), 1e-12);
+		assertEquals(fore.getLongitudinalUnitInertia(), aft.getLongitudinalUnitInertia(), 1e-12);
+	}
+
+	/**
+	 * The inertia of a transition with only an aft shoulder cannot depend on the (unused) fore shoulder thickness.
+	 */
+	@Test
+	public void testAftShoulderCapInertiaIndependentOfForeShoulderThickness() {
+		// Separate instances: the mass properties are cached until a change event, which needs a rocket
+		double[] inertia = new double[2];
+		double[] foreThickness = { 0.0005, 0.008 };
+		for (int i = 0; i < 2; i++) {
+			Transition t = shoulderedTransition(0.03, 0.02);
+			t.setAftShoulderRadius(0.018);
+			t.setAftShoulderLength(0.03);
+			t.setAftShoulderThickness(0.004);
+			t.setAftShoulderCapped(true);
+			t.setForeShoulderThickness(foreThickness[i]);
+			inertia[i] = t.getLongitudinalUnitInertia();
+		}
+		assertEquals(inertia[0], inertia[1], 1e-15);
+	}
 }

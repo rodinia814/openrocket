@@ -841,7 +841,7 @@ public class Transition extends SymmetricComponent implements InsideColorCompone
 
 				aftCapVolume = ringVolume(ir, 0, getAftShoulderThickness() );
 
-				aftCapLongMOI = ringLongitudinalUnitInertia(ir, 0, getForeShoulderThickness())*aftCapVolume;
+				aftCapLongMOI = ringLongitudinalUnitInertia(ir, 0, getAftShoulderThickness())*aftCapVolume;
 
 				aftCapRotMOI = ringRotationalUnitInertia(ir, 0.0) * aftCapVolume;
 			}
