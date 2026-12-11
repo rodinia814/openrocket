@@ -9,6 +9,7 @@ import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.util.EventObject;
 import java.util.List;
+import java.util.function.Supplier;
 
 import javax.swing.BorderFactory;
 import javax.swing.ButtonGroup;
@@ -31,6 +32,8 @@ import info.openrocket.core.models.atmosphere.ExtendedISAModel;
 import info.openrocket.core.models.wind.MultiLevelPinkNoiseWindModel;
 import info.openrocket.core.models.wind.PinkNoiseWindModel;
 import info.openrocket.core.models.wind.WindModelType;
+import info.openrocket.core.rocketcomponent.FlightConfiguration;
+import info.openrocket.core.simulation.LaunchGuides;
 import info.openrocket.core.simulation.DefaultSimulationOptionFactory;
 import info.openrocket.core.simulation.SimulationOptions;
 import info.openrocket.core.simulation.SimulationOptionsInterface;
@@ -60,7 +63,7 @@ public class SimulationConditionsPanel extends JPanel {
 		SimulationOptions simulationOptions = simulation.getOptions();
 
 		// Simulation conditions settings
-		addSimulationConditionsPanel(this, simulationOptions);
+		addSimulationConditionsPanel(this, simulationOptions, true, simulation::getActiveConfiguration);
 
 		// Add buttons for restoring and saving defaults
 		addDefaultButtons(simulationOptions);
@@ -74,6 +77,19 @@ public class SimulationConditionsPanel extends JPanel {
 	 */
 	public static void addSimulationConditionsPanel(JPanel parent, SimulationOptionsInterface target,
 													boolean addAllWindModels) {
+		addSimulationConditionsPanel(parent, target, addAllWindModels, null);
+	}
+
+	/**
+	 * Adds the simulation conditions panel to the parent panel.
+	 * @param parent The parent panel.
+	 * @param target The object containing the simulation conditions setters/getters.
+	 * @param addAllWindModels if false, only the average wind model will be added.
+	 * @param configuration the simulated configuration, used to tell where its launch guides end; null when there
+	 *                      is no rocket (default conditions)
+	 */
+	private static void addSimulationConditionsPanel(JPanel parent, SimulationOptionsInterface target,
+													 boolean addAllWindModels, Supplier<FlightConfiguration> configuration) {
 		JPanel sub;
 		DoubleModel pressureModel;
 		DoubleModel m;
@@ -346,6 +362,10 @@ public class SimulationConditionsPanel extends JPanel {
 		slider.setToolTipText(tip);
 		sub.add(slider, "w 75lp, wrap");
 
+		if (configuration != null) {
+			addLaunchGuideNote(sub, m, configuration);
+		}
+
 		// Keep launch rod parallel to the wind.
 		JCheckBox checkWind = new JCheckBox(intoWind);
 		//// Use International Standard Atmosphere
@@ -417,6 +437,31 @@ public class SimulationConditionsPanel extends JPanel {
 		intoWind.addEnableComponent(directionSpin, false);
 		intoWind.addEnableComponent(unit, false);
 		intoWind.addEnableComponent(directionSlider, false);
+	}
+
+	/**
+	 * Adds a note, below the launch rod length, saying where the rocket's aft-most launch lug or rail button ends
+	 * and after what travel the rocket would leave a rod or rail of the given length. The simulation uses the length
+	 * as entered (as from a tower); the note lets the user enter the shorter length when flying from a rod or rail.
+	 */
+	private static void addLaunchGuideNote(JPanel sub, DoubleModel rodLength,
+										   Supplier<FlightConfiguration> configuration) {
+		final JLabel note = new JLabel();
+		note.setToolTipText(trans.get("simedtdlg.lbl.ttip.LaunchGuideNote"));
+		sub.add(note, "spanx, wrap");
+		Runnable update = () -> {
+			double offset = LaunchGuides.aftGuideToTail(configuration.get());
+			if (Double.isNaN(offset) || offset <= 0) {
+				note.setVisible(false);
+				return;
+			}
+			double length = Math.max(0, rodLength.getValue() - offset);
+			note.setText(String.format(trans.get("simedtdlg.lbl.LaunchGuideNote"),
+					UnitGroup.UNITS_LENGTH.toStringUnit(offset), UnitGroup.UNITS_LENGTH.toStringUnit(length)));
+			note.setVisible(true);
+		};
+		update.run();
+		rodLength.addChangeListener(e -> update.run());
 	}
 
 	private static boolean isPressureTooLow(double pressurePa, double altitudeM, ExtendedISAModel standardAtmosphere) {
