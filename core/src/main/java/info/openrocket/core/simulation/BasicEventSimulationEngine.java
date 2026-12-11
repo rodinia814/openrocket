@@ -217,6 +217,11 @@ public class BasicEventSimulationEngine implements SimulationEngine {
 
 		currentStatus = currentStepper.initialize(currentStatus);
 		double previousSimulationTime = currentStatus.getSimulationTime();
+
+		// Time and altitude of the highest point where the vertical velocity has changed sign, the apogee
+		// candidate; apogee is confirmed once the rocket has dropped 1 cm below its maximum altitude.
+		double apogeeCandidateTime = Double.NaN;
+		double apogeeCandidateAlt = Double.NEGATIVE_INFINITY;
 		
 		// Get originating position (in case listener has modified launch position)
 		CoordinateIF origin = currentStatus.getRocketPosition();
@@ -230,6 +235,7 @@ public class BasicEventSimulationEngine implements SimulationEngine {
 			while (handleEvents(simulationConditions)) {
 				// Take the step
 				double oldAlt = currentStatus.getRocketPosition().getZ();
+				double oldVz = currentStatus.getRocketVelocity().getZ();
 				
 				if (SimulationListenerHelper.firePreStep(currentStatus)) {
 					// Step at most to the next event
@@ -300,10 +306,20 @@ public class BasicEventSimulationEngine implements SimulationEngine {
 				}
 				
 				
-				// Check for apogee
+				// Check for apogee: the instant the vertical velocity changes sign, interpolated within the step
+				final double newVz = currentStatus.getRocketVelocity().getZ();
+				if (currentStatus.isLiftoff() && !currentStatus.isApogeeReached() && oldVz > 0 && newVz <= 0) {
+					final double peakAlt = Math.max(oldAlt, currentStatus.getRocketPosition().getZ());
+					if (peakAlt >= apogeeCandidateAlt) {
+						apogeeCandidateAlt = peakAlt;
+						apogeeCandidateTime = previousSimulationTime
+								+ (currentStatus.getSimulationTime() - previousSimulationTime) * oldVz / (oldVz - newVz);
+					}
+				}
 				if (!currentStatus.isApogeeReached() && currentStatus.getRocketPosition().getZ() < currentStatus.getMaxAlt() - 0.01) {
-					currentStatus.setMaxAltTime(previousSimulationTime);
-					currentStatus.addEvent(new FlightEvent(FlightEvent.Type.APOGEE, previousSimulationTime,
+					final double apogeeTime = Double.isNaN(apogeeCandidateTime) ? previousSimulationTime : apogeeCandidateTime;
+					currentStatus.setMaxAltTime(apogeeTime);
+					currentStatus.addEvent(new FlightEvent(FlightEvent.Type.APOGEE, apogeeTime,
 							currentStatus.getConfiguration().getRocket()));
 				}
 				
@@ -747,7 +763,13 @@ public class BasicEventSimulationEngine implements SimulationEngine {
 						currentStepper = landingStepper;
 						currentStatus = currentStepper.initialize(currentStatus);
 					}
-					
+
+					// Record the deployment when it is applied. Its scheduled time can be earlier: apogee is
+					// confirmed after it happens, and a step can end after the scheduled time.
+					if (event.getTime() < currentStatus.getSimulationTime()) {
+						event = new FlightEvent(event.getType(), currentStatus.getSimulationTime(), event.getSource(),
+								event.getData(), event.getID());
+					}
 					currentStatus.getFlightDataBranch().addEvent(event);
 				}
 				log.debug("deployed recovery devices: " + currentStatus.getDeployedRecoveryDevices().size()	);
