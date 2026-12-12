@@ -32,7 +32,7 @@
 - A motor's thrust curve embedded in a saved design is written in full, so a design whose motor is not in the motor database (such as Estes A10) keeps it on loading instead of losing it.
 - Rounding an infinite value for display, such as the frequency of a zero period, no longer hangs the program.
 - A parachute, streamer, shock cord or mass component that sticks out of the airframe now counts toward the rocket's length and the figure's extents, at every instance.
-- Component dialogs: the inner tube's cluster separation remembers the Relative choice, the parachute's radial Reset button shows a proper tooltip, and rail button rotation stops at ±180°.
+- Component dialogs: the inner tube's cluster separation remembers the Relative choice, the parachute's radial Reset button shows a proper tooltip, and rail button rotation stops at ±180°. A stage's Separation tab now has the altitude for the specific altitude separation events, which could only be set per flight configuration before.
 - Splitting an inner tube cluster inside a pod or booster set gives one tube per cluster position, each where it was, instead of one per pod moved by the pod's offset.
 - Scaling the design now scales tube fin sets, a rail button's screw height and the spacing of a launch lug's instances.
 
@@ -48,7 +48,7 @@
 
 Limitations found but not changed, because they need a modelling decision, are listed in [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
 
-Each fix has a regression test. Details are in this fork's pull requests.
+Each fix has a regression test, and tests check that every field the `.ork` reader loads survives saving and reloading. Details are in this fork's pull requests.
 
 --------
 
