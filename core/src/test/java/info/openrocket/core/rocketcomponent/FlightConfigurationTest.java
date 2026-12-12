@@ -18,6 +18,7 @@ import java.util.Map;
 
 import com.google.inject.Injector;
 import info.openrocket.core.database.Databases;
+import info.openrocket.core.rocketcomponent.position.AxialMethod;
 import info.openrocket.core.startup.Application;
 import info.openrocket.core.util.BoundingBox;
 import info.openrocket.core.util.CoordinateIF;
@@ -94,6 +95,28 @@ public class FlightConfigurationTest {
 		double expectedReferenceArea = Math.pow(expectedReferenceLength / 2, 2) * Math.PI;
 		double actualReferenceArea = config.getReferenceArea();
 		assertEquals(expectedReferenceArea, actualReferenceArea, EPSILON, "source config reference area doesn't match: ");
+	}
+
+	/**
+	 * A mass object's bounds count at its place in the rocket: one that sticks out of the aft end of the airframe
+	 * lengthens the rocket.
+	 */
+	@Test
+	public void testMassObjectBoundsAtItsPosition() {
+		Rocket rocket = TestRockets.makeEstesAlphaIII();
+		FlightConfiguration config = rocket.getSelectedConfiguration();
+		BodyTube body = (BodyTube) rocket.getChild(0).getChild(1);
+		final double lengthBefore = config.getLength();
+
+		MassComponent mass = new MassComponent(0.1, 0.005, 0.01);
+		mass.setAxialMethod(AxialMethod.BOTTOM);
+		body.addChild(mass);
+		mass.setAxialOffset(0.08);
+
+		final double massAft = mass.getComponentLocations()[0].getX() + mass.getLength();
+		assertTrue(massAft > lengthBefore + 0.05, "the mass component sticks out of the airframe");
+		assertEquals(massAft, config.getBoundingBox().max.getX(), EPSILON);
+		assertEquals(massAft, config.getLength(), EPSILON);
 	}
 
 	@Test

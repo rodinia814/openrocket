@@ -909,27 +909,17 @@ public class FlightConfiguration implements FlightConfigurableParameter<FlightCo
 				}
 			} else {
 				// Legacy Case: These components do not implement the BoxBounded Interface.
+				// Their bounds are points in the component's own frame: place them at every instance.
 				Collection<CoordinateIF> instanceCoordinates = component.getComponentBounds();
-				List<RocketComponent> parsedContexts = new ArrayList<>();
 				for (InstanceContext context : contexts) {
-					// Don't parse the same context component twice (e.g. multiple copies in a pod
-					// set).
-					if (parsedContexts.contains(context.component)) {
-						continue;
-					}
-					Collection<CoordinateIF> transformedCoords = new ArrayList<>(instanceCoordinates);
-					// mutating. Transforms coordinates in place.
-					context.transform.transform(instanceCoordinates);
-
-					for (CoordinateIF tc : transformedCoords) {
+					for (CoordinateIF c : instanceCoordinates) {
+						CoordinateIF tc = context.transform.transform(c);
 						if (component.isAerodynamic()) {
 							componentBoundsAerodynamic.update(tc);
 						}
 						componentBounds.update(tc);
 					}
-					parsedContexts.add(context.component);
 				}
-				parsedContexts.clear();
 			}
 
 			rocketBoundsAerodynamic.update(componentBoundsAerodynamic);
