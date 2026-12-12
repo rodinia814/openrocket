@@ -47,6 +47,7 @@ import info.openrocket.core.rocketcomponent.SymmetricComponent;
 import info.openrocket.core.rocketcomponent.ThicknessRingComponent;
 import info.openrocket.core.rocketcomponent.Transition;
 import info.openrocket.core.rocketcomponent.TrapezoidFinSet;
+import info.openrocket.core.rocketcomponent.TubeFinSet;
 import info.openrocket.core.rocketcomponent.position.AxialMethod;
 import info.openrocket.core.util.CoordinateIF;
 import org.apache.commons.lang3.ClassUtils;
@@ -138,6 +139,12 @@ public class ScaleDialog extends JDialog {
 		addScaler(LaunchLug.class, "OuterRadius", SCALERS_NO_OFFSET);
 		addScaler(LaunchLug.class, "Thickness", SCALERS_NO_OFFSET);
 		addScaler(LaunchLug.class, "Length", SCALERS_NO_OFFSET);
+		addScaler(LaunchLug.class, "InstanceSeparation", SCALERS_OFFSET);
+
+		// Tube fin set
+		list = new ArrayList<>(1);
+		list.add(new TubeFinSetScaler());
+		SCALERS_NO_OFFSET.put(TubeFinSet.class, list);
 		
 		// FinSet
 		list = new ArrayList<>(1);
@@ -890,12 +897,32 @@ public class ScaleDialog extends JDialog {
 				addScaler(RailButton.class, "TotalHeight", scalers);
 				addScaler(RailButton.class, "BaseHeight", scalers);
 				addScaler(RailButton.class, "FlangeHeight", scalers);
+				addScaler(RailButton.class, "ScrewHeight", scalers);
 			} else {						// Scale down
 				addScaler(RailButton.class, "InnerDiameter", scalers);
 				addScaler(RailButton.class, "OuterDiameter", scalers);
 				addScaler(RailButton.class, "BaseHeight", scalers);
 				addScaler(RailButton.class, "FlangeHeight", scalers);
 				addScaler(RailButton.class, "TotalHeight", scalers);
+				addScaler(RailButton.class, "ScrewHeight", scalers);
+			}
+
+			performIterativeScaling(scalers, component, multiplier, scaleMass);
+		}
+	}
+
+	private static class TubeFinSetScaler implements Scaler {
+		@Override
+		public void scale(RocketComponent component, double multiplier, boolean scaleMass) {
+			final Map<Class<? extends RocketComponent>, List<Scaler>> scalers = new HashMap<>();
+			addScaler(TubeFinSet.class, "Length", scalers);
+			// Setting the outer radius clamps the thickness to it, so shrink the thickness first and grow it last
+			if (multiplier >= 1) {			// Scale up
+				addScaler(TubeFinSet.class, "OuterRadius", "isOuterRadiusAutomatic", scalers);
+				addScaler(TubeFinSet.class, "Thickness", scalers);
+			} else {						// Scale down
+				addScaler(TubeFinSet.class, "Thickness", scalers);
+				addScaler(TubeFinSet.class, "OuterRadius", "isOuterRadiusAutomatic", scalers);
 			}
 
 			performIterativeScaling(scalers, component, multiplier, scaleMass);
