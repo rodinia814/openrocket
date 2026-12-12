@@ -439,7 +439,9 @@ public class InnerTubeConfig extends RocketComponentConfig {
 						if (tube.getInstanceCount() <= 1)
 							return;
 
-						CoordinateIF[] coords = component.getComponentLocations();
+						// Each tube's position relative to the parent, not in the rocket: the parent may be offset or have
+						// several instances
+						CoordinateIF[] coords = component.getInstanceOffsets();
 						parent.removeChild(index);
 						for (int i = 0; i < coords.length; i++) {
 							InnerTube copy = InnerTube.makeIndividualClusterComponent(coords[i], component.getName() + " #" + (i + 1), component);
