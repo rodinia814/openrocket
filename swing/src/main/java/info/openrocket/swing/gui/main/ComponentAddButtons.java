@@ -489,14 +489,11 @@ public class ComponentAddButtons extends JPanel implements Scrollable {
 				return new Pair<>(document.getRocket(), null);
 			}
 
-			RocketComponent parentStage = null;
-			if (c instanceof AxialStage)
-				parentStage = c;
-			else {
-				parentStage = c.getStage();
-			}
-			if (parentStage == null) {
-				throw new BugException("Component " + c.getComponentName() + " has no parent stage");
+			// The top-level stage the selection is in. The nearest stage is not enough: for a booster set, or anything
+			// in one, it is the booster set, which is not a child of the rocket.
+			RocketComponent parentStage = c;
+			while (parentStage.getParent() != null && !(parentStage.getParent() instanceof Rocket)) {
+				parentStage = parentStage.getParent();
 			}
 
 			// Check whether to insert between or at the end.
