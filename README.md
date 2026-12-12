@@ -31,6 +31,8 @@
 - Showing all stages at once, as printing the design report does, now marks the configuration's simulations as outdated and updates its length.
 - A motor's thrust curve embedded in a saved design is written in full, so a design whose motor is not in the motor database (such as Estes A10) keeps it on loading instead of losing it.
 - Rounding an infinite value for display, such as the frequency of a zero period, no longer hangs the program.
+- A parachute, streamer, shock cord or mass component that sticks out of the airframe now counts toward the rocket's length and the figure's extents, at every instance.
+- Component dialogs: the inner tube's cluster separation remembers the Relative choice, the parachute's radial Reset button shows a proper tooltip, and rail button rotation stops at ±180°.
 
 **Corrections from a physics and output audit**
 
