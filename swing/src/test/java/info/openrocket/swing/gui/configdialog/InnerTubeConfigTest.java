@@ -1,5 +1,6 @@
 package info.openrocket.swing.gui.configdialog;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -9,6 +10,7 @@ import java.awt.Component;
 import java.awt.Container;
 import java.awt.GraphicsEnvironment;
 
+import javax.swing.AbstractButton;
 import javax.swing.JDialog;
 import javax.swing.JRadioButton;
 import javax.swing.SwingUtilities;
@@ -25,10 +27,16 @@ import info.openrocket.core.database.motor.ThrustCurveMotorSetDatabase;
 import info.openrocket.core.document.OpenRocketDocument;
 import info.openrocket.core.document.OpenRocketDocumentFactory;
 import info.openrocket.core.preferences.ApplicationPreferences;
+import info.openrocket.core.rocketcomponent.BodyTube;
+import info.openrocket.core.rocketcomponent.ClusterConfiguration;
 import info.openrocket.core.rocketcomponent.InnerTube;
+import info.openrocket.core.rocketcomponent.PodSet;
 import info.openrocket.core.rocketcomponent.Rocket;
+import info.openrocket.core.rocketcomponent.RocketComponent;
+import info.openrocket.core.rocketcomponent.position.RadiusMethod;
 import info.openrocket.core.startup.Application;
 import info.openrocket.core.plugin.PluginModule;
+import info.openrocket.core.util.CoordinateIF;
 import info.openrocket.core.util.TestRockets;
 import info.openrocket.swing.ServicesForTesting;
 import info.openrocket.swing.gui.watcher.WatchService;
@@ -56,6 +64,21 @@ class InnerTubeConfigTest {
 		};
 		Application.setInjector(Guice.createInjector(Modules.override(new ServicesForTesting()).with(overrides),
 				new PluginModule()));
+	}
+
+	private static AbstractButton findButton(Container container, String text) {
+		for (Component c : container.getComponents()) {
+			if (c instanceof AbstractButton button && text.equals(button.getText())) {
+				return button;
+			}
+			if (c instanceof Container child) {
+				AbstractButton found = findButton(child, text);
+				if (found != null) {
+					return found;
+				}
+			}
+		}
+		return null;
 	}
 
 	private static JRadioButton findRadioButton(Container container, String text) {
@@ -102,5 +125,49 @@ class InnerTubeConfigTest {
 				prefs.putBoolean(PREF_SEPARATION_RELATIVE, true);
 			}
 		});
+	}
+
+	@Test
+	void splittingAClusterInAnOffsetPodKeepsEachTubeWhereItWas() throws Exception {
+		// The split used each tube's position in the rocket as its offset from the parent, so in a pod set of two
+		// copies it made a tube per copy and moved each by the pod's offset
+		assumeFalse(GraphicsEnvironment.isHeadless());
+		Rocket rocket = TestRockets.makeEstesAlphaIII();
+		PodSet pods = new PodSet();
+		pods.setInstanceCount(2);
+		pods.setRadiusMethod(RadiusMethod.FREE);
+		pods.setRadiusOffset(0.1);
+		rocket.getChild(0).getChild(1).addChild(pods);
+		BodyTube podTube = new BodyTube();
+		pods.addChild(podTube);
+		InnerTube tube = new InnerTube();
+		tube.setClusterConfiguration(ClusterConfiguration.CONFIGURATIONS[1]);
+		podTube.addChild(tube);
+		CoordinateIF[] before = tube.getInstanceOffsets();
+		assertEquals(2, before.length);
+		OpenRocketDocument document = OpenRocketDocumentFactory.createDocumentFromRocket(rocket);
+
+		JDialog dialog = new JDialog();
+		try {
+			SwingUtilities.invokeAndWait(() -> {
+				InnerTubeConfig config = new InnerTubeConfig(document, tube, dialog);
+				AbstractButton split = findButton(config, Application.getTranslator().get("InnerTubeCfg.but.Splitcluster"));
+				assertNotNull(split);
+				split.doClick();
+			});
+			// The split runs in a later event
+			SwingUtilities.invokeAndWait(() -> { });
+		} finally {
+			SwingUtilities.invokeAndWait(dialog::dispose);
+		}
+
+		assertEquals(2, podTube.getChildCount());
+		for (int i = 0; i < 2; i++) {
+			RocketComponent child = podTube.getChild(i);
+			InnerTube single = (InnerTube) child;
+			assertEquals(1, single.getInstanceCount());
+			assertEquals(before[i].getY(), single.getRadialShiftY(), 1e-12);
+			assertEquals(before[i].getZ(), single.getRadialShiftZ(), 1e-12);
+		}
 	}
 }
