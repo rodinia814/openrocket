@@ -35,6 +35,7 @@
 - Component dialogs: the inner tube's cluster separation remembers the Relative choice, the parachute's radial Reset button shows a proper tooltip, and rail button rotation stops at ±180°. A stage's Separation tab now has the altitude for the specific altitude separation events, which could only be set per flight configuration before.
 - Splitting an inner tube cluster inside a pod or booster set gives one tube per cluster position, each where it was, instead of one per pod moved by the pod's offset.
 - Scaling the design now scales tube fin sets, a rail button's screw height and the spacing of a launch lug's instances.
+- Adding a stage with "Insert here" while a booster set, or something in one, is selected now puts the new stage after the selected stage instead of at the top of the rocket.
 
 **Corrections from a physics and output audit**
 
