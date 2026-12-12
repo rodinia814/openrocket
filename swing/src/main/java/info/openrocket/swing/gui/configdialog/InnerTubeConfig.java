@@ -350,7 +350,7 @@ public class InnerTubeConfig extends RocketComponentConfig {
 				clusterScaleBs.setModel(clusterScaleModelRel.getSliderModel(0, 1, 4));
 				clusterScaleSpin.setToolTipText(clusterScaleTtipRel);
 
-				prefs.putBoolean(PREF_SEPARATION_RELATIVE, false);
+				prefs.putBoolean(PREF_SEPARATION_RELATIVE, true);
 			}
 		});
 		rbAbs.addItemListener(new ItemListener() {
