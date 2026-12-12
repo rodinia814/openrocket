@@ -24,13 +24,16 @@ import info.openrocket.core.rocketcomponent.RocketComponent;
 import info.openrocket.core.rocketcomponent.StageSeparationConfiguration;
 import info.openrocket.core.rocketcomponent.StageSeparationConfiguration.SeparationEvent;
 import info.openrocket.core.startup.Application;
+import info.openrocket.core.unit.UnitGroup;
 
 import info.openrocket.swing.gui.SpinnerEditor;
 import info.openrocket.swing.gui.adaptors.CustomFocusTraversalPolicy;
 import info.openrocket.swing.gui.adaptors.DoubleModel;
 import info.openrocket.swing.gui.adaptors.EnumModel;
+import info.openrocket.swing.gui.components.BasicSlider;
 import info.openrocket.swing.gui.components.StyledLabel;
 import info.openrocket.swing.gui.components.StyledLabel.Style;
+import info.openrocket.swing.gui.components.UnitSelector;
 
 public class AxialStageConfig extends ComponentAssemblyConfig {
 	private static final long serialVersionUID = -944969957186522471L;
@@ -214,6 +217,32 @@ public class AxialStageConfig extends ComponentAssemblyConfig {
 		
 		//// seconds
 		panel.add(new JLabel(trans.get("ComponentAssemblyConfig.separation.lbl.seconds")), "wrap unrel");
+
+		// Altitude, for the specific altitude events
+		JLabel altLabel = new JLabel(trans.get("ParachuteCfg.lbl.Altitude"));
+		panel.add(altLabel, "split 4, spanx");
+
+		DoubleModel alt = new DoubleModel(sepConfig, "SeparationAltitude", UnitGroup.UNITS_DISTANCE, 0);
+		register(alt);
+		JSpinner altSpinner = new JSpinner(alt.getSpinnerModel());
+		altSpinner.setEditor(new SpinnerEditor(altSpinner));
+		panel.add(altSpinner, "width 65lp");
+		order.add(((SpinnerEditor) altSpinner.getEditor()).getTextField());
+		UnitSelector altUnit = new UnitSelector(alt);
+		panel.add(altUnit);
+		BasicSlider altSlider = new BasicSlider(alt.getSliderModel(100, 1000));
+		panel.add(altSlider, "w 100lp, wrap unrel");
+
+		Runnable updateAltitude = () -> {
+			SeparationEvent event = sepConfig.getSeparationEvent();
+			boolean enabled = event == SeparationEvent.ALTITUDE_ASCENDING || event == SeparationEvent.ALTITUDE_DESCENDING;
+			altLabel.setEnabled(enabled);
+			altSpinner.setEnabled(enabled);
+			altUnit.setEnabled(enabled);
+			altSlider.setEnabled(enabled);
+		};
+		combo.addActionListener(e -> updateAltitude.run());
+		updateAltitude.run();
 		
 		panel.add(new StyledLabel(CommonStrings.override_description, -1), "spanx, pushy, wrap para");
 
