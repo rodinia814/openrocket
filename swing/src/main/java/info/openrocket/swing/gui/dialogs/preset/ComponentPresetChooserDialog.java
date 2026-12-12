@@ -344,7 +344,7 @@ public class ComponentPresetChooserDialog extends JDialog {
 			}
 			if (nextSym != null && aftDiameterColumnIndex >= 0) {
 				aftDiameterFilterCheckBox.setSelected(preferences.isMatchAftDiameter());
-				aftDiameterFilter = new ComponentPresetRowFilter(nextSym.getForeRadius() * 2.0, aftDiameterColumnIndex);
+				aftDiameterFilter = new ComponentPresetRowFilter(aftDiameterToMatch(curSym), aftDiameterColumnIndex);
 				panel.add(aftDiameterFilterCheckBox, "wrap");
 				aftDiameterFilterCheckBox.addItemListener(new ItemListener() {
 					@Override
@@ -374,6 +374,22 @@ public class ComponentPresetChooserDialog extends JDialog {
 		return presets.get(row);
 	}
 	
+	/**
+	 * The diameter that a preset's aft diameter should match: the next component's fore diameter or, for a flipped
+	 * nose cone, whose base faces forward, the previous component's aft diameter.
+	 *
+	 * @param component the component the preset is for
+	 * @return the diameter, or NaN if there is no component to match
+	 */
+	static double aftDiameterToMatch(SymmetricComponent component) {
+		if (component instanceof NoseCone && ((NoseCone) component).isFlipped()) {
+			SymmetricComponent previous = component.getPreviousSymmetricComponent();
+			return previous == null ? Double.NaN : previous.getAftRadius() * 2.0;
+		}
+		SymmetricComponent next = component.getNextSymmetricComponent();
+		return next == null ? Double.NaN : next.getForeRadius() * 2.0;
+	}
+
 	private void updateFilters() {
 		List<RowFilter<TableModel, Object>> filters = new ArrayList<>(2);
 		String filterTextRegex = filterText.getText();
