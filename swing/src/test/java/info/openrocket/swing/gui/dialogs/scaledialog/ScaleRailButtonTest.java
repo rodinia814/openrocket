@@ -144,4 +144,17 @@ public class ScaleRailButtonTest extends ScaleDialogBaseTest {
         assertEquals(originalSep, button.getInstanceSeparation(), DELTA,
                 "InstanceSeparation must revert to original.");
     }
+
+    @Test
+    void testScrewHeightScales() throws Exception {
+        // The screw height used to keep its size when the rest of the button scaled
+        RailButton button = new RailButton();
+        button.setScrewHeight(0.006);
+
+        scaleMethod.invoke(dialogInstance, button, 2.0, false);
+        assertEquals(0.012, button.getScrewHeight(), DELTA);
+
+        scaleMethod.invoke(dialogInstance, button, 0.25, false);
+        assertEquals(0.003, button.getScrewHeight(), DELTA);
+    }
 }
