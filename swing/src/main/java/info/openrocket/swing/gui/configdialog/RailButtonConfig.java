@@ -138,7 +138,7 @@ public class RailButtonConfig extends RocketComponentConfig {
 
 			{ //// Rotation:
 				placementPanel.add(new JLabel(trans.get("RailBtnCfg.lbl.Angle")), "newline");
-				DoubleModel angleModel = new DoubleModel(component, "AngleOffset", UnitGroup.UNITS_ANGLE, -180, +180);
+				DoubleModel angleModel = new DoubleModel(component, "AngleOffset", UnitGroup.UNITS_ANGLE, -Math.PI, Math.PI);
 				register(angleModel);
 				JSpinner angleSpinner = new JSpinner( angleModel.getSpinnerModel());
 				angleSpinner.setEditor(new SpinnerEditor(angleSpinner));
