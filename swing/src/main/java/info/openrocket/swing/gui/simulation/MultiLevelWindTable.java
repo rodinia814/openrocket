@@ -337,7 +337,7 @@ public class MultiLevelWindTable extends JPanel implements ChangeSource {
 		int thisIdx = rows.indexOf(row);
 		rows.remove(row);
 		row.invalidateModels();
-		windModel.removeWindLevel(row.getLevel().getAltitude());
+		windModel.removeWindLevel(row.getLevel());
 		resortRows(originalOrder);
 		selectRow(null);
 		if (thisIdx < rows.size()) {

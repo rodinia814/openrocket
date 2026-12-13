@@ -76,6 +76,16 @@ public class MultiLevelPinkNoiseWindModel implements WindModel {
 		fireChangeEvent();
 	}
 
+	/**
+	 * Remove this level only, leaving any other level at the same altitude.
+	 *
+	 * @param level the level to remove
+	 */
+	public void removeWindLevel(LevelWindModel level) {
+		levels.removeIf(l -> l == level);
+		fireChangeEvent();
+	}
+
 	public void removeWindLevelIdx(int index) {
 		levels.remove(index);
 		fireChangeEvent();
