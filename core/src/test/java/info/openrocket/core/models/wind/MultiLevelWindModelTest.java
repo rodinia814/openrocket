@@ -96,6 +96,20 @@ class MultiLevelWindModelTest extends BaseTestCase {
 	}
 
 	@Test
+	@DisplayName("Removing a level leaves another level at the same altitude")
+	void testRemoveOneOfTwoLevelsAtSameAltitude() {
+		model.addWindLevel(100, 5, Math.PI / 4, 1d);
+		model.addWindLevel(200, 10, Math.PI / 2, 1d);
+		MultiLevelPinkNoiseWindModel.LevelWindModel moved = model.getLevels().get(2);
+		moved.setAltitude(100);
+
+		model.removeWindLevel(moved);
+		assertEquals(2, model.getLevels().size());
+		assertEquals(100, model.getLevels().get(1).altitude, EPSILON);
+		assertEquals(5, model.getLevels().get(1).getSpeed(), EPSILON);
+	}
+
+	@Test
 	@DisplayName("Adding duplicate altitude throws IllegalArgumentException")
 	void testAddDuplicateAltitude() {
 		assertThrows(IllegalArgumentException.class, () -> model.addWindLevel(0, 0, 0, 1d));
