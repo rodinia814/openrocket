@@ -7,154 +7,58 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
  * Unit tests for the scaling logic of the RailButton component.
- * Verifies the custom, order-dependent scaling of dimensions (RailButtonScaler)
- * and linear scaling of positional separation (InstanceSeparation).
+ * A rail button must still fit the launch rail, so only the separation of its instances scales.
  */
 public class ScaleRailButtonTest extends ScaleDialogBaseTest {
 
     private static final double DELTA = 1e-6;
 
-    // ==========================================
-    // 1. DIMENSIONAL SCALING (SCALE UP)
-    // ==========================================
-
-    /**
-     * Tests scale-up (multiplier > 1.0) using the custom RailButtonScaler.
-     * Scale up order is: OuterDiameter, InnerDiameter, TotalHeight, BaseHeight, FlangeHeight.
-     */
     @Test
-    void testDimensionsScale_ScaleUp() throws Exception {
-        // ARRANGE
-        RailButton button = new RailButton();
-        button.setOuterDiameter(0.010);
-        button.setInnerDiameter(0.005);
-        button.setTotalHeight(0.020);
-        button.setBaseHeight(0.008);
-        button.setFlangeHeight(0.004);
+    void testDimensionsKeepTheirSize() throws Exception {
+        for (double multiplier : new double[] {2.0, 0.5}) {
+            RailButton button = new RailButton();
+            button.setOuterDiameter(0.010);
+            button.setInnerDiameter(0.005);
+            button.setTotalHeight(0.020);
+            button.setBaseHeight(0.008);
+            button.setFlangeHeight(0.004);
+            button.setScrewHeight(0.006);
 
-        double multiplier = 2.0;
+            scaleMethod.invoke(dialogInstance, button, multiplier, false);
+            scaleOffsetMethod.invoke(dialogInstance, button, multiplier, false);
 
-        // EXPECTED VALUES (All linear scaling * 2.0)
-        double expectedOD = 0.020;
-        double expectedID = 0.010;
-        double expectedTH = 0.040;
-        double expectedBH = 0.016;
-        double expectedFH = 0.008;
-
-        // ACT: RailButtonScaler is registered in SCALERS_NO_OFFSET
-        scaleMethod.invoke(dialogInstance, button, multiplier, false);
-
-        // ASSERT
-        assertEquals(expectedOD, button.getOuterDiameter(), DELTA, "OuterDiameter must scale linearly.");
-        assertEquals(expectedID, button.getInnerDiameter(), DELTA, "InnerDiameter must scale linearly.");
-        assertEquals(expectedTH, button.getTotalHeight(), DELTA, "TotalHeight must scale linearly.");
-        assertEquals(expectedBH, button.getBaseHeight(), DELTA, "BaseHeight must scale linearly.");
-        assertEquals(expectedFH, button.getFlangeHeight(), DELTA, "FlangeHeight must scale linearly.");
+            assertEquals(0.010, button.getOuterDiameter(), DELTA);
+            assertEquals(0.005, button.getInnerDiameter(), DELTA);
+            assertEquals(0.020, button.getTotalHeight(), DELTA);
+            assertEquals(0.008, button.getBaseHeight(), DELTA);
+            assertEquals(0.004, button.getFlangeHeight(), DELTA);
+            assertEquals(0.006, button.getScrewHeight(), DELTA);
+        }
     }
 
-    // ==========================================
-    // 2. DIMENSIONAL SCALING (SCALE DOWN)
-    // ==========================================
-
-    /**
-     * Tests scale-down (multiplier < 1.0) using the custom RailButtonScaler.
-     * Scale down order is: InnerDiameter, OuterDiameter, BaseHeight, FlangeHeight, TotalHeight.
-     */
     @Test
-    void testDimensionsScale_ScaleDown() throws Exception {
-        // ARRANGE
-        RailButton button = new RailButton();
-        button.setOuterDiameter(0.020);
-        button.setInnerDiameter(0.010);
-        button.setTotalHeight(0.040);
-        button.setBaseHeight(0.016);
-        button.setFlangeHeight(0.008);
-
-        double multiplier = 0.5;
-
-        // EXPECTED VALUES (All linear scaling * 0.5)
-        double expectedOD = 0.010;
-        double expectedID = 0.005;
-        double expectedTH = 0.020;
-        double expectedBH = 0.008;
-        double expectedFH = 0.004;
-
-        // ACT
-        scaleMethod.invoke(dialogInstance, button, multiplier, false);
-
-        // ASSERT
-        assertEquals(expectedOD, button.getOuterDiameter(), DELTA, "OuterDiameter must scale down linearly.");
-        assertEquals(expectedID, button.getInnerDiameter(), DELTA, "InnerDiameter must scale down linearly.");
-        assertEquals(expectedTH, button.getTotalHeight(), DELTA, "TotalHeight must scale down linearly.");
-        assertEquals(expectedBH, button.getBaseHeight(), DELTA, "BaseHeight must scale down linearly.");
-        assertEquals(expectedFH, button.getFlangeHeight(), DELTA, "FlangeHeight must scale down linearly.");
-    }
-
-    // ==========================================
-    // 3. POSITIONAL SCALING
-    // ==========================================
-
-    /**
-     * Tests linear scaling of InstanceSeparation (positional offset).
-     */
-    @Test
-    void testPositionalScale_InstanceSeparation() throws Exception {
-        // ARRANGE
+    void testInstanceSeparationScalesWithOffsets() throws Exception {
         RailButton button = new RailButton();
         button.setInstanceSeparation(0.500);
 
-        double multiplier = 1.5;
-        double expectedSeparation = 0.750;
+        scaleOffsetMethod.invoke(dialogInstance, button, 1.5, false);
+        assertEquals(0.750, button.getInstanceSeparation(), DELTA);
 
-        // ACT: InstanceSeparation is registered in SCALERS_OFFSET
-        scaleOffsetMethod.invoke(dialogInstance, button, multiplier, false);
-
-        // ASSERT
-        assertEquals(expectedSeparation, button.getInstanceSeparation(), DELTA,
-                "InstanceSeparation must scale linearly.");
-    }
-
-    // ==========================================
-    // 4. REVERSIBILITY TEST
-    // ==========================================
-
-    /**
-     * Tests reversibility for key dimensional and positional properties.
-     */
-    @Test
-    void testAllProperties_ScaleDownThenUp() throws Exception {
-        // ARRANGE
-        RailButton button = new RailButton();
-        final double originalOD = 0.015;
-        final double originalSep = 0.600;
-        button.setOuterDiameter(originalOD);
-        button.setInstanceSeparation(originalSep);
-
-        // ACT 1: Scale down by 0.5 (must invoke both scaling methods)
         scaleMethod.invoke(dialogInstance, button, 0.5, false);
-        scaleOffsetMethod.invoke(dialogInstance, button, 0.5, false);
-
-        // ACT 2: Scale up by 2.0
-        scaleMethod.invoke(dialogInstance, button, 2.0, false);
-        scaleOffsetMethod.invoke(dialogInstance, button, 2.0, false);
-
-        // ASSERT: Final values should be the originals (0.5 * 2.0 = 1.0)
-        assertEquals(originalOD, button.getOuterDiameter(), DELTA,
-                "OuterDiameter must revert to original.");
-        assertEquals(originalSep, button.getInstanceSeparation(), DELTA,
-                "InstanceSeparation must revert to original.");
+        assertEquals(0.750, button.getInstanceSeparation(), DELTA);
     }
 
     @Test
-    void testScrewHeightScales() throws Exception {
-        // The screw height used to keep its size when the rest of the button scaled
+    void testOverridesKeepTheirValues() throws Exception {
         RailButton button = new RailButton();
-        button.setScrewHeight(0.006);
+        button.setMassOverridden(true);
+        button.setOverrideMass(0.002);
+        button.setCGOverridden(true);
+        button.setOverrideCGX(0.004);
 
-        scaleMethod.invoke(dialogInstance, button, 2.0, false);
-        assertEquals(0.012, button.getScrewHeight(), DELTA);
+        scaleOffsetMethod.invoke(dialogInstance, button, 2.0, true);
 
-        scaleMethod.invoke(dialogInstance, button, 0.25, false);
-        assertEquals(0.003, button.getScrewHeight(), DELTA);
+        assertEquals(0.002, button.getOverrideMass(), DELTA);
+        assertEquals(0.004, button.getOverrideCGX(), DELTA);
     }
 }

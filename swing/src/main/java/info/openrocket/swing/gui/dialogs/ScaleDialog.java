@@ -129,16 +129,8 @@ public class ScaleDialog extends JDialog {
 		addScaler(BodyTube.class, "OuterRadius", "isOuterRadiusAutomatic", SCALERS_NO_OFFSET);
 		addScaler(BodyTube.class, "MotorOverhang", SCALERS_NO_OFFSET);
 
-		// Rail button
-		list = new ArrayList<>(1);
-		list.add(new RailButtonScaler());
-		SCALERS_NO_OFFSET.put(RailButton.class, list);
+		// Rail buttons and launch lugs must still fit the launch rail or rod, so only their placement scales
 		addScaler(RailButton.class, "InstanceSeparation", SCALERS_OFFSET);
-
-		// Launch lug
-		addScaler(LaunchLug.class, "OuterRadius", SCALERS_NO_OFFSET);
-		addScaler(LaunchLug.class, "Thickness", SCALERS_NO_OFFSET);
-		addScaler(LaunchLug.class, "Length", SCALERS_NO_OFFSET);
 		addScaler(LaunchLug.class, "InstanceSeparation", SCALERS_OFFSET);
 
 		// Tube fin set
@@ -732,7 +724,11 @@ public class ScaleDialog extends JDialog {
 		
 		@Override
 		public void scale(RocketComponent component, double multiplier, boolean scaleMass) {
-			
+			// A launch guide keeps its size, so its mass and CG overrides stay too
+			if (component instanceof RailButton || component instanceof LaunchLug) {
+				return;
+			}
+
 			if (component.isCGOverridden()) {
 				double cgx = component.getOverrideCGX();
 				cgx = cgx * multiplier;
@@ -880,31 +876,6 @@ public class ScaleDialog extends JDialog {
 			} else {						// Scale down
 				addScaler(ThicknessRingComponent.class, "Thickness", scalers);
 				addScaler(ThicknessRingComponent.class, "OuterRadius", "isOuterRadiusAutomatic", scalers);
-			}
-
-			performIterativeScaling(scalers, component, multiplier, scaleMass);
-		}
-	}
-
-	private static class RailButtonScaler implements Scaler {
-		@Override
-		public void scale(RocketComponent component, double multiplier, boolean scaleMass) {
-			final Map<Class<? extends RocketComponent>, List<Scaler>> scalers = new HashMap<>();
-			// We need to specify this particular order, otherwise scale the inner/outer radius may clip the dimensions of the other outer/inner radius
-			if (multiplier >= 1) {			// Scale up
-				addScaler(RailButton.class, "OuterDiameter", scalers);
-				addScaler(RailButton.class, "InnerDiameter", scalers);
-				addScaler(RailButton.class, "TotalHeight", scalers);
-				addScaler(RailButton.class, "BaseHeight", scalers);
-				addScaler(RailButton.class, "FlangeHeight", scalers);
-				addScaler(RailButton.class, "ScrewHeight", scalers);
-			} else {						// Scale down
-				addScaler(RailButton.class, "InnerDiameter", scalers);
-				addScaler(RailButton.class, "OuterDiameter", scalers);
-				addScaler(RailButton.class, "BaseHeight", scalers);
-				addScaler(RailButton.class, "FlangeHeight", scalers);
-				addScaler(RailButton.class, "TotalHeight", scalers);
-				addScaler(RailButton.class, "ScrewHeight", scalers);
 			}
 
 			performIterativeScaling(scalers, component, multiplier, scaleMass);
