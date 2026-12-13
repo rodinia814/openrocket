@@ -36,6 +36,8 @@
 - Splitting an inner tube cluster inside a pod or booster set gives one tube per cluster position, each where it was, instead of one per pod moved by the pod's offset.
 - Scaling the design now scales tube fin sets, a rail button's screw height and the spacing of a launch lug's instances.
 - Adding a stage with "Insert here" while a booster set, or something in one, is selected now puts the new stage after the selected stage instead of at the top of the rocket.
+- The component preset chooser's "match fore diameter" filter now matches a flipped nose cone's base against the aft diameter of the component before it.
+- Reset ignition in the flight configuration panel takes the motor mount's default ignition again, instead of leaving an explicit "automatic, 0 s" ignition.
 
 **Corrections from a physics and output audit**
 
