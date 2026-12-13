@@ -39,6 +39,40 @@ class MultiLevelWindModelTest extends BaseTestCase {
 	}
 
 	@Test
+	@DisplayName("Changing a level's altitude keeps the levels in altitude order")
+	void testLevelsStaySortedWhenAltitudeChanges() {
+		model.clearLevels();
+		model.addWindLevel(0, 2, 0, 0d);
+		model.addWindLevel(100, 4, 0, 0d);
+		model.addWindLevel(200, 6, 0, 0d);
+
+		// Move the lowest level to the top, as the multi-level wind table does
+		model.getLevels().get(0).setAltitude(300);
+
+		List<Double> altitudes = model.getLevels().stream().map(l -> l.altitude).toList();
+		assertEquals(List.of(100.0, 200.0, 300.0), altitudes);
+		// Halfway between the 4 m/s and 6 m/s levels
+		assertEquals(5, model.getWindVelocity(0, 150).length(), 1e-9);
+		// Halfway between the 6 m/s and the moved 2 m/s level
+		assertEquals(4, model.getWindVelocity(0, 250).length(), 1e-9);
+	}
+
+	@Test
+	@DisplayName("A copied model keeps its levels in altitude order too")
+	void testCopiedLevelsStaySortedWhenAltitudeChanges() {
+		model.clearLevels();
+		model.addWindLevel(0, 2, 0, 0d);
+		model.addWindLevel(100, 4, 0, 0d);
+		MultiLevelPinkNoiseWindModel copy = new MultiLevelPinkNoiseWindModel();
+		copy.loadFrom(model);
+
+		copy.getLevels().get(0).setAltitude(200);
+
+		assertEquals(List.of(100.0, 200.0), copy.getLevels().stream().map(l -> l.altitude).toList());
+		assertEquals(3, copy.getWindVelocity(0, 150).length(), 1e-9);
+	}
+
+	@Test
 	@DisplayName("Add and remove wind levels")
 	void testAddAndRemoveWindLevels() {
 		model.addWindLevel(100, 5, Math.PI / 4, 1d);

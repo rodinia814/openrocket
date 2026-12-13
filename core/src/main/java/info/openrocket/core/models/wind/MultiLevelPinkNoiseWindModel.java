@@ -53,7 +53,7 @@ public class MultiLevelPinkNoiseWindModel implements WindModel {
 		}
 
 		LevelWindModel newLevel = new LevelWindModel(altitude, pinkNoiseModel);
-		newLevel.addChangeListener(e -> fireChangeEvent());
+		newLevel.addChangeListener(e -> levelChanged());
 		int index = Collections.binarySearch(levels, newLevel, Comparator.comparingDouble(l -> l.altitude));
 		if (index >= 0) {
 			throw new IllegalArgumentException("Wind level already exists for altitude: " + altitude);
@@ -104,6 +104,15 @@ public class MultiLevelPinkNoiseWindModel implements WindModel {
 
 	public void sortLevels() {
 		levels.sort(Comparator.comparingDouble(l -> l.altitude));
+	}
+
+	/**
+	 * A level has changed. Its altitude may have, so the levels are sorted again: the wind is looked up by binary
+	 * search, and the levels are seeded in altitude order.
+	 */
+	private void levelChanged() {
+		sortLevels();
+		fireChangeEvent();
 	}
 
 	@Override
@@ -198,7 +207,7 @@ public class MultiLevelPinkNoiseWindModel implements WindModel {
 		this.levels.clear();
 		for (LevelWindModel level : source.levels) {
 			LevelWindModel copy = level.clone();
-			copy.addChangeListener(event -> fireChangeEvent());
+			copy.addChangeListener(event -> levelChanged());
 			this.levels.add(copy);
 		}
 		this.altitudeReference = source.altitudeReference;
