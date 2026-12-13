@@ -34,10 +34,11 @@
 - A parachute, streamer, shock cord or mass component that sticks out of the airframe now counts toward the rocket's length and the figure's extents, at every instance.
 - Component dialogs: the inner tube's cluster separation remembers the Relative choice, the parachute's radial Reset button shows a proper tooltip, and rail button rotation stops at ±180°. A stage's Separation tab now has the altitude for the specific altitude separation events, which could only be set per flight configuration before.
 - Splitting an inner tube cluster inside a pod or booster set gives one tube per cluster position, each where it was, instead of one per pod moved by the pod's offset.
-- Scaling the design now scales tube fin sets, a rail button's screw height and the spacing of a launch lug's instances.
+- Scaling the design now scales tube fin sets, and keeps rail buttons and launch lugs the same size so they still fit the launcher; only their placement scales.
 - Adding a stage with "Insert here" while a booster set, or something in one, is selected now puts the new stage after the selected stage instead of at the top of the rocket.
 - The component preset chooser's "match fore diameter" filter now matches a flipped nose cone's base against the aft diameter of the component before it.
 - Reset ignition in the flight configuration panel takes the motor mount's default ignition again, instead of leaving an explicit "automatic, 0 s" ignition.
+- The multi-level wind table keeps the levels in altitude order when a level's altitude changes, so the wind is no longer read between the wrong levels until the design is reloaded, and Delete removes only that row's level when two levels share an altitude.
 
 **Corrections from a physics and output audit**
 
