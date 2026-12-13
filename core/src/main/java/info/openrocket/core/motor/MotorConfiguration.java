@@ -168,10 +168,18 @@ public class MotorConfiguration implements FlightConfigurableParameter<MotorConf
 		return mount.getLength() - motor.getLength() + mount.getMotorOverhang();
 	}
 
+	/**
+	 * Use the mount's default ignition event and delay for this configuration, so that the configuration
+	 * follows the default again.
+	 */
 	public void useDefaultIgnition() {
+		// Assign the fields directly: the setters would mark the ignition as overridden again
+		MotorConfiguration defaultConfig = mount.getDefaultMotorConfig();
+		if (defaultConfig != null && defaultConfig != this) {
+			this.ignitionEvent = defaultConfig.getIgnitionEvent();
+			this.ignitionDelay = defaultConfig.getIgnitionDelay();
+		}
 		this.ignitionOveride = false;
-		setIgnitionDelay(0);
-		setIgnitionEvent(IgnitionEvent.AUTOMATIC);
 
 		for (MotorConfiguration listener : configListeners) {
 			listener.useDefaultIgnition();
