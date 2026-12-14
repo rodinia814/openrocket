@@ -246,6 +246,25 @@ public class MultiLevelPinkNoiseWindModel implements WindModel {
 									Unit altitudeUnit, Unit speedUnit,
 									Unit directionUnit, Unit stdDeviationUnit,
 									boolean hasHeaders) throws IllegalArgumentException {
+		// A file that cannot be imported leaves the levels as they were
+		List<LevelWindModel> previous = new ArrayList<>(levels);
+		try {
+			readLevelsFromCSV(file, fieldSeparator, altitudeColumn, speedColumn, directionColumn, stdDeviationColumn,
+					altitudeUnit, speedUnit, directionUnit, stdDeviationUnit, hasHeaders);
+		} catch (IllegalArgumentException e) {
+			levels.clear();
+			levels.addAll(previous);
+			fireChangeEvent();
+			throw e;
+		}
+	}
+
+	private void readLevelsFromCSV(File file, String fieldSeparator,
+									String altitudeColumn, String speedColumn,
+									String directionColumn, String stdDeviationColumn,
+									Unit altitudeUnit, Unit speedUnit,
+									Unit directionUnit, Unit stdDeviationUnit,
+									boolean hasHeaders) {
 		String line;
 
 		// The separator is a literal character, such as '|' or '.', not a regular expression
