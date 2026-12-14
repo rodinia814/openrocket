@@ -39,6 +39,7 @@
 - The component preset chooser's "match fore diameter" filter now matches a flipped nose cone's base against the aft diameter of the component before it.
 - Reset ignition in the flight configuration panel takes the motor mount's default ignition again, instead of leaving an explicit "automatic, 0 s" ignition.
 - The multi-level wind table keeps the levels in altitude order when a level's altitude changes, so the wind is no longer read between the wrong levels until the design is reloaded, and Delete removes only that row's level when two levels share an altitude.
+- Importing wind levels from a CSV file works with Space and Tab separators and with a typed separator such as `|`, no longer saves the export field separator as the word SPACE or TAB, and keeps the existing levels when the file cannot be imported instead of resetting them to one level.
 
 **Corrections from a physics and output audit**
 
