@@ -302,6 +302,31 @@ class MultiLevelWindModelTest extends BaseTestCase {
 	}
 
 	@Test
+	@DisplayName("Import wind levels - A file that cannot be imported leaves the levels as they were")
+	void testFailedImportKeepsLevels() throws IOException {
+		model.clearLevels();
+		model.addWindLevel(100, 3, 0.5, 0.2);
+		model.addWindLevel(200, 6, 1.0, 0.4);
+		File tempFile = File.createTempFile("windlevels", ".csv");
+		tempFile.deleteOnExit();
+		// The second row fails after the first has been read
+		Files.write(tempFile.toPath(), Arrays.asList(
+				"altitude,speed,direction",
+				"0,5,90",
+				"100,fast,90"
+		));
+
+		assertThrows(IllegalArgumentException.class, () -> model.importLevelsFromCSV(tempFile, ","));
+
+		List<MultiLevelPinkNoiseWindModel.LevelWindModel> levels = model.getLevels();
+		assertEquals(2, levels.size());
+		assertEquals(100, levels.get(0).getAltitude(), EPSILON);
+		assertEquals(3, levels.get(0).getSpeed(), EPSILON);
+		assertEquals(200, levels.get(1).getAltitude(), EPSILON);
+		assertEquals(0.4, levels.get(1).getStandardDeviation(), EPSILON);
+	}
+
+	@Test
 	@DisplayName("Import wind levels - Different number formats")
 	void testImportLevelsWithDifferentNumberFormats() throws IOException {
 		File tempFile = File.createTempFile("windlevels", ".csv");

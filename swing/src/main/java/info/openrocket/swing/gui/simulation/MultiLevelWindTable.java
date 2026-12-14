@@ -488,8 +488,8 @@ public class MultiLevelWindTable extends JPanel implements ChangeSource {
 					hasHeaders);
 			syncRowsFromModel();
 		} catch (Exception e) {
-			// Ensure we reset if any error occurs
-			resetLevels();
+			// The model keeps its levels when a file cannot be imported
+			syncRowsFromModel();
 			throw e;
 		}
 	}
