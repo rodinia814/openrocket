@@ -747,7 +747,8 @@ public class CSVImportSettingsDialog extends JDialog {
 	 * @return The selected CSV separator
 	 */
 	public String getSeparator() {
-		return (String) separatorComboBox.getSelectedItem();
+		// The combo box shows space and tab by name; give the characters themselves
+		return separatorComboBox.getSeparatorString();
 	}
 
 	/**

@@ -278,6 +278,30 @@ class MultiLevelWindModelTest extends BaseTestCase {
 	}
 
 	@Test
+	@DisplayName("Import wind levels - The separator is taken literally")
+	void testImportLevelsWithLiteralSeparators() throws IOException {
+		File tempFile = File.createTempFile("windlevels", ".csv");
+		tempFile.deleteOnExit();
+
+		// '|' means something else in a regular expression
+		Files.write(tempFile.toPath(), Arrays.asList(
+				"altitude|speed|direction",
+				"0|5|90",
+				"100|8|180"
+		));
+		model.importLevelsFromCSV(tempFile, "|");
+		assertEquals(2, model.getLevels().size());
+		assertEquals(8, model.getLevels().get(1).getSpeed(), EPSILON);
+
+		Files.write(tempFile.toPath(), Arrays.asList(
+				"altitude\tspeed\tdirection",
+				"0\t5\t90"
+		));
+		model.importLevelsFromCSV(tempFile, "\t");
+		assertEquals(5, model.getLevels().get(0).getSpeed(), EPSILON);
+	}
+
+	@Test
 	@DisplayName("Import wind levels - Different number formats")
 	void testImportLevelsWithDifferentNumberFormats() throws IOException {
 		File tempFile = File.createTempFile("windlevels", ".csv");

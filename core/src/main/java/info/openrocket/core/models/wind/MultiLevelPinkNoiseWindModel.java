@@ -14,6 +14,7 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.NoSuchElementException;
 import java.util.Objects;
+import java.util.regex.Pattern;
 
 import info.openrocket.core.l10n.Translator;
 import info.openrocket.core.preferences.ApplicationPreferences;
@@ -247,6 +248,9 @@ public class MultiLevelPinkNoiseWindModel implements WindModel {
 									boolean hasHeaders) throws IllegalArgumentException {
 		String line;
 
+		// The separator is a literal character, such as '|' or '.', not a regular expression
+		String separatorPattern = Pattern.quote(fieldSeparator);
+
 		// Clear the current levels
 		clearLevels();
 
@@ -263,7 +267,7 @@ public class MultiLevelPinkNoiseWindModel implements WindModel {
 					throw new IllegalArgumentException(trans.get("MultiLevelPinkNoiseWindModel.msg.importLevelsError.EmptyFile"));
 				}
 
-				String[] headers = line.split(fieldSeparator, -1);  // -1 to keep empty trailing fields
+				String[] headers = line.split(separatorPattern, -1);  // -1 to keep empty trailing fields
 
 				// Find column indices by name
 				List<String> headersList = Arrays.asList(headers);
@@ -299,7 +303,7 @@ public class MultiLevelPinkNoiseWindModel implements WindModel {
 						continue;
 					}
 
-					String[] values = line.split(fieldSeparator, -1);  // -1 to keep empty trailing fields
+					String[] values = line.split(separatorPattern, -1);  // -1 to keep empty trailing fields
 
 					// Check if we have enough columns
 					int maxColumnIndex = Math.max(Math.max(altIndex, speedIndex),
