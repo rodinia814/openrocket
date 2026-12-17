@@ -51,36 +51,36 @@ class ComponentPresetSetter implements Setter {
 		
 		List<ComponentPreset> presets = Application.getComponentPresetDao().find(manufacturerName, productNo);
 		ComponentPreset matchingPreset = null;
-		
 		for (ComponentPreset preset : presets) {
 			if (digest != null && preset.getDigest().equals(digest)) {
-				// Found one with matching digest.  Take it.
 				matchingPreset = preset;
 				break;
 			}
+		}
 
-			if (type != null && preset.getType().name().equals(type) && matchingPreset == null) {
-				// Found the first one with matching type.
-				matchingPreset = preset;
-			}
-		}
-		
-		// Was any found?
+		// Only a preset with the saved digest is linked. A part whose preset has changed since the design was saved
+		// (for example after a preset database update) keeps the values saved with it: loading the changed preset
+		// would change the part, because not everything a preset sets is saved in the file (automatic parachute CD,
+		// rail button heights clamped while they are read back, overrides that are off). Without a saved digest, the
+		// part is not linked either; the missing digest has been warned about above.
 		if (matchingPreset == null) {
-			warnings.add(Warning.fromString("No matching ComponentPreset for component " + c.getName() + " found matching " + manufacturerName + " " + productNo));
+			if (presets.isEmpty()) {
+				warnings.add(Warning.fromString("No matching ComponentPreset for component " + c.getName() + " found matching " + manufacturerName + " " + productNo));
+			} else if (digest != null) {
+				warnings.add(Warning.fromString("The component database entry for " + manufacturerName + " " + productNo
+						+ " has changed since the design was saved; component " + c.getName()
+						+ " keeps its saved values and is no longer linked to it"));
+			}
 			return;
-		}
-		
-		if (digest != null && !matchingPreset.getDigest().equals(digest)) {
-			warnings.add(Warning.fromString("ComponentPreset for component " + c.getName() + " has wrong digest"));
 		}
 
 		// The preset loader can override the component name, so first store it and then apply it again
 		String componentName = c.getName();
-		// Some presets (e.g. parachutes with a mass) turn on the mass override. The file saves the override
-		// separately, after the preset, as <overridemass>, so the preset must not change it here: otherwise
-		// an override the user had turned off comes back on.
+		// Some presets turn on the mass override (parachutes, rail buttons) or the CD override (rail buttons). The
+		// file saves the overrides separately, after the preset, and only when they are on, so the preset must not
+		// change them here: otherwise an override the user had turned off comes back on.
 		boolean massOverridden = c.isMassOverridden();
+		boolean cdOverridden = c.isCDOverridden();
 		if (extraParameters != null) {
 			setMethod.invoke(c, matchingPreset, extraParameters);
 		} else {
@@ -88,5 +88,6 @@ class ComponentPresetSetter implements Setter {
 		}
 		c.setName(componentName);
 		c.setMassOverridden(massOverridden);
+		c.setCDOverridden(cdOverridden);
 	}
 }

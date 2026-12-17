@@ -18,7 +18,8 @@
 
 - Cancelling a save no longer deletes the existing design file.
 - A mass component's override mass is saved correctly instead of being lost on reload ([#3398](https://github.com/openrocket/openrocket/issues/3398)).
-- Turning off a parachute preset's mass override is kept on reload, and preset links fall back correctly when a preset's digest changes.
+- A mass or CD override that came with a database part and was turned off stays off when the design is reopened.
+- A part whose database entry has changed since the design was saved gets a warning that says so, instead of one saying the part isn't in the database.
 - A mass object's packed length no longer depends on getter order ([#3399](https://github.com/openrocket/openrocket/issues/3399)).
 - Automatic centering rings get one hole per clustered or offset inner tube, with matching mass, CG and inertia ([#3051](https://github.com/openrocket/openrocket/issues/3051), [#870](https://github.com/openrocket/openrocket/issues/870)).
 - Fins lose their normal force when flying tail-first, and pitch damping is no longer capped at the static restoring moment.
