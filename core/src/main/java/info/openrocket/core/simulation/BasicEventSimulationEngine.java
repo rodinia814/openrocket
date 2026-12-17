@@ -300,9 +300,9 @@ public class BasicEventSimulationEngine implements SimulationEngine {
 					
 				}
 				
-				// Check for launch guide clearance: the instant the guide's length has been travelled, interpolated
+				// Check for launch guide clearance: the instant the guided length has been travelled, interpolated
 				// within the step
-				final double rodLength = currentStatus.getSimulationConditions().getLaunchRodLength();
+				final double rodLength = currentStatus.getEffectiveLaunchRodLength();
 				final double distance = relativePosition.length();
 				if (currentStatus.isLiftoff() && !currentStatus.isLaunchRodCleared() && distance > rodLength) {
 					double clearanceTime = currentStatus.getSimulationTime();

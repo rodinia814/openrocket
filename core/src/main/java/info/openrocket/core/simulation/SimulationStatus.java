@@ -15,7 +15,6 @@ import info.openrocket.core.logging.WarningSet;
 import info.openrocket.core.motor.MotorConfiguration;
 import info.openrocket.core.motor.MotorConfigurationId;
 import info.openrocket.core.rocketcomponent.FlightConfiguration;
-import info.openrocket.core.rocketcomponent.LaunchLug;
 import info.openrocket.core.rocketcomponent.RecoveryDevice;
 import info.openrocket.core.rocketcomponent.RocketComponent;
 import info.openrocket.core.simulation.exception.SimulationException;
@@ -142,31 +141,9 @@ public class SimulationStatus implements Cloneable, Monitorable {
 		this.orientation = o;
 		this.rotationVelocity = Coordinate.NUL;
 
-		/*
-		 * Calculate the effective launch rod length taking into account launch lugs.
-		 * If no lugs are found, assume a tower launcher of full length.
-		 */
-		double length = this.simulationConditions.getLaunchRodLength();
-		double lugPosition = Double.NaN;
-		for (RocketComponent c : this.configuration.getActiveComponents()) {
-			if (c instanceof LaunchLug) {
-				double pos = c.toAbsolute(new Coordinate(c.getLength()))[0].getX();
-				if (Double.isNaN(lugPosition) || pos > lugPosition) {
-					lugPosition = pos;
-				}
-			}
-		}
-		if (!Double.isNaN(lugPosition)) {
-			double maxX = 0;
-			for (CoordinateIF c : this.configuration.getBounds()) {
-				if (c.getX() > maxX)
-					maxX = c.getX();
-			}
-			if (maxX >= lugPosition) {
-				length = Math.max(0, length - (maxX - lugPosition));
-			}
-		}
-		this.effectiveLaunchRodLength = length;
+		// How far the rocket is guided, with the lugs or buttons of its design
+		this.effectiveLaunchRodLength = LaunchGuides.of(this.configuration)
+				.getGuidedTravel(this.simulationConditions.getLaunchRodLength());
 
 		this.simulationStartWallTime = System.nanoTime();
 

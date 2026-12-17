@@ -133,20 +133,15 @@ A curve point closer than that to the previous step end is stepped over rather t
 
 **What a fix would need:** allowing shorter steps for thrust-curve corners, at the cost of more steps per flight.
 
-## Simulation: launch guide clearance uses the length entered
+## Simulation: the launcher comes from the design
 
-**What:** The rocket is taken to leave the guide when it has travelled the launch rod length set in the simulation
-options, as from a tower. On a rod or rail the rocket is released earlier, when its aft-most launch lug or rail
-button passes the top, so with the physical rod length entered the velocity off the rod is overstated (8% for the
-simple lugged example in the backlog's measurement). The simulation editor now shows, below the rod length, how far
-the aft-most guide is above the tail and the shorter length at which the rocket would leave a rod or rail of the
-length entered; entering that length gives the right clearance.
+**What:** A rocket with rail buttons is taken to fly from a rail, one with only launch lugs from a rod, and one with
+neither from a tower. A rocket with lugs or buttons that is flown from a tower is released too early in the simulation.
+The height of the rocket's tail above the bottom of the rod or rail is not asked for either: the length to enter is
+the part above the tail. After the second button from the bottom leaves a rail, the rocket is treated as free, although
+the last button still holds it to the rail for a moment.
 
-**Why not automatic:** applying it needs to know the launcher (a rocket with lugs or buttons may fly from a tower),
-which would mean a new per-simulation setting in the `.ork` file, and a choice of which guide ends the guidance (the
-aft-most one, as reported here, or, as upstream feature request
-[#2507](https://github.com/openrocket/openrocket/issues/2507) proposes, the second from the bottom, after which the
-rocket can pivot about the last guide).
+**Why not changed:** a choice of launcher and a tail height would be new per-simulation settings in the `.ork` file.
 
 ## Simulation: the random seed of a stored result is not always saved
 
