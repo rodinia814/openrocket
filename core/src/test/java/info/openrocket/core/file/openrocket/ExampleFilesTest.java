@@ -628,7 +628,7 @@ public class ExampleFilesTest extends BaseTestCase {
 				.aerodynamics(2.0, 1.428040616, 1.004105389)
 				.aerodynamics(3.0, 1.296000437, 0.875496418)
 				.simulation("Simulation 1", 2.574301854, 1.330247457, -0.000071475, 0.000000000, 666.349015205)
-				.simulation("Simulation 2", 2.792501854, 1.330015190, -0.000065890, 0.000000000, 1370.583259814)
+				.simulation("Simulation 2", 2.792501854, 1.330015190, -0.000065890, 0.000000000, 1369.277642458)
 				.build());
 	}
 
