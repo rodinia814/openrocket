@@ -4,12 +4,15 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
 
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -39,6 +42,7 @@ import info.openrocket.core.rocketcomponent.AxialStage;
 import info.openrocket.core.rocketcomponent.BodyTube;
 import info.openrocket.core.rocketcomponent.MassComponent;
 import info.openrocket.core.rocketcomponent.Parachute;
+import info.openrocket.core.rocketcomponent.RailButton;
 import info.openrocket.core.rocketcomponent.Rocket;
 import info.openrocket.core.startup.Application;
 
@@ -51,7 +55,41 @@ public class MassOverrideRoundTripTest {
 	private static final String PART_NO = "RT-24";
 	private static final double PRESET_MASS = 0.050;
 
+	private static final double RAIL_BUTTON_CD = 1.1;
+
+	/** A parachute linked to a preset, saved with automatic CD and a diameter of 0.3 m; the preset attributes follow. */
+	private static final String CHUTE_XML = """
+			<?xml version="1.0" encoding="utf-8"?>
+			<openrocket version="1.10" creator="test">
+			  <rocket>
+			    <name>Rocket</name>
+			    <subcomponents>
+			      <stage>
+			        <name>Sustainer</name>
+			        <subcomponents>
+			          <bodytube>
+			            <name>Body tube</name>
+			            <length>0.3</length>
+			            <thickness>0.001</thickness>
+			            <radius>0.02</radius>
+			            <subcomponents>
+			              <parachute>
+			                <name>Chute</name>
+			                <preset type="PARACHUTE" manufacturer="%s" partno="%s"%s/>
+			                <cd>auto</cd>
+			                <diameter>0.3</diameter>
+			              </parachute>
+			            </subcomponents>
+			          </bodytube>
+			        </subcomponents>
+			      </stage>
+			    </subcomponents>
+			  </rocket>
+			</openrocket>
+			""";
+
 	private static ComponentPreset parachutePreset;
+	private static ComponentPreset railButtonPreset;
 
 	@BeforeAll
 	public static void setup() throws Exception {
@@ -67,8 +105,22 @@ public class MassOverrideRoundTripTest {
 		spec.put(ComponentPreset.MASS, PRESET_MASS);
 		parachutePreset = ComponentPresetFactory.create(spec);
 
+		TypedPropertyMap railButton = new TypedPropertyMap();
+		railButton.put(ComponentPreset.TYPE, ComponentPreset.Type.RAIL_BUTTON);
+		railButton.put(ComponentPreset.MANUFACTURER, Manufacturer.getManufacturer(MANUFACTURER));
+		railButton.put(ComponentPreset.PARTNO, "RT-RB");
+		railButton.put(ComponentPreset.OUTER_DIAMETER, 0.01);
+		railButton.put(ComponentPreset.INNER_DIAMETER, 0.005);
+		railButton.put(ComponentPreset.HEIGHT, 0.01);
+		railButton.put(ComponentPreset.BASE_HEIGHT, 0.003);
+		railButton.put(ComponentPreset.FLANGE_HEIGHT, 0.003);
+		railButton.put(ComponentPreset.CD, RAIL_BUTTON_CD);
+		railButton.put(ComponentPreset.MATERIAL, Material.newMaterial(Material.Type.BULK, "rtBulk", 1000, true));
+		railButtonPreset = ComponentPresetFactory.create(railButton);
+
 		ComponentPresetDatabase presets = new ComponentPresetDatabase();
 		presets.insert(parachutePreset);
+		presets.insert(railButtonPreset);
 
 		Module dbOverrides = new AbstractModule() {
 			@Override
@@ -142,52 +194,63 @@ public class MassOverrideRoundTripTest {
 	}
 
 	/**
-	 * When the saved digest no longer matches the database (for example after a preset database update),
-	 * the preset of the saved type with the same manufacturer and part number is used, with a warning.
+	 * A rail button preset with a CD turns on the CD override. When the user turns it off again, it must stay off
+	 * after saving and reopening the design.
 	 */
 	@Test
-	public void testPresetMatchedByTypeWhenDigestChanged() throws Exception {
-		String xml = """
-				<?xml version="1.0" encoding="utf-8"?>
-				<openrocket version="1.10" creator="test">
-				  <rocket>
-				    <name>Rocket</name>
-				    <subcomponents>
-				      <stage>
-				        <name>Sustainer</name>
-				        <subcomponents>
-				          <bodytube>
-				            <name>Body tube</name>
-				            <length>0.3</length>
-				            <thickness>0.001</thickness>
-				            <radius>0.02</radius>
-				            <subcomponents>
-				              <parachute>
-				                <name>Chute</name>
-				                <preset type="PARACHUTE" manufacturer="%s" partno="%s" digest="outdated-digest"/>
-				              </parachute>
-				            </subcomponents>
-				          </bodytube>
-				        </subcomponents>
-				      </stage>
-				    </subcomponents>
-				  </rocket>
-				</openrocket>
-				""".formatted(MANUFACTURER, PART_NO);
+	public void testRailButtonPresetWithCdOverrideDisabledStaysDisabled() throws Exception {
+		Rocket rocket = createRocket();
+		RailButton button = new RailButton();
+		bodyTube(rocket).addChild(button);
+		button.loadPreset(railButtonPreset);
+		assertTrue(button.isCDOverridden(), "test premise: the preset turns on the CD override");
+		button.setCDOverridden(false);
 
+		RailButton loaded = assertInstanceOf(RailButton.class, bodyTube(roundTrip(rocket)).getChild(0));
+
+		assertSame(railButtonPreset, loaded.getPresetComponent());
+		assertFalse(loaded.isCDOverridden());
+	}
+
+	/**
+	 * When the saved digest no longer matches the database (for example after a preset database update), the part
+	 * keeps the values saved with it and is no longer linked to the preset, with a warning saying so. Loading the
+	 * changed preset would change the part: here the parachute's automatic CD would become the preset's CD.
+	 */
+	@Test
+	public void testChangedPresetKeepsSavedValues() throws Exception {
+		String xml = CHUTE_XML.formatted(MANUFACTURER, PART_NO, " digest=\"outdated-digest\"");
+
+		Parachute loaded = loadChute(xml, "has changed since the design was saved");
+		assertNull(loaded.getPresetComponent());
+		assertEquals(0.3, loaded.getDiameter(), 1e-9);
+		assertTrue(loaded.isCDAutomatic());
+		assertEquals(Parachute.DEFAULT_CD, loaded.getCD(), 1e-9);
+	}
+
+	/**
+	 * Without a saved digest, the part keeps its saved values and is not linked, with a warning that the digest is
+	 * missing.
+	 */
+	@Test
+	public void testPresetWithoutDigestKeepsSavedValues() throws Exception {
+		String xml = CHUTE_XML.formatted(MANUFACTURER, PART_NO, "");
+		Parachute loaded = loadChute(xml, "no digest specified");
+		assertNull(loaded.getPresetComponent());
+		assertEquals(0.3, loaded.getDiameter(), 1e-9);
+	}
+
+	private static Parachute loadChute(String xml, String expectedWarning) throws Exception {
 		GeneralRocketLoader loader = new GeneralRocketLoader((java.io.File) null);
 		OpenRocketDocument document = loader.load(
-				new ByteArrayInputStream(xml.getBytes(StandardCharsets.UTF_8)), "outdated-digest.ork");
-
-		Parachute loaded = assertInstanceOf(Parachute.class, bodyTube(document.getRocket()).getChild(0));
-		assertSame(parachutePreset, loaded.getPresetComponent());
-		assertEquals(0.6, loaded.getDiameter(), 1e-9);
-
-		boolean wrongDigestWarning = false;
+				new ByteArrayInputStream(xml.getBytes(StandardCharsets.UTF_8)), "chute.ork");
+		List<String> messages = new ArrayList<>();
 		for (Warning w : loader.getWarnings()) {
-			wrongDigestWarning |= w.toString().contains("has wrong digest");
+			messages.add(w.toString());
 		}
-		assertTrue(wrongDigestWarning, "expected a wrong-digest warning, got " + loader.getWarnings());
+		assertTrue(messages.size() == 1 && messages.get(0).contains(expectedWarning),
+				"expected one warning containing \"" + expectedWarning + "\", got " + messages);
+		return assertInstanceOf(Parachute.class, bodyTube(document.getRocket()).getChild(0));
 	}
 
 	private static Rocket createRocket() {
