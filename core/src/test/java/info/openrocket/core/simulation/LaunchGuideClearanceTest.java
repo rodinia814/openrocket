@@ -17,12 +17,25 @@ import info.openrocket.core.file.openrocket.ExampleFilesTest;
 import info.openrocket.core.util.MathUtil;
 
 /**
- * The launch guide is cleared when the rocket has travelled the guide's length along it. The recorded clearance
+ * The launch guide is cleared when the rocket has travelled along it until the lug or button that releases it leaves.
+ * The recorded clearance
  * (the LAUNCHROD event, and the "velocity off rod" interpolated at its time) must be at that instant, not at the
  * end of the step that passed it. The references are the distance travelled, from the simulation's own recorded
  * position, and the same flight computed with a much smaller time step.
  */
 public class LaunchGuideClearanceTest {
+	/**
+	 * By hand from A simple model rocket.ork: the fin tips end at 0.4 - 0.0508 + 0.0254 + 0.0508 = 0.4254 m, and the
+	 * 0.035 m lug, centered on the body tube (0.1 to 0.4 m), at 0.2675 m.
+	 */
+	private static final double SIMPLE_LUG = 0.4254 - 0.2675;
+	/**
+	 * By hand from Two stage high power rocket.ork: the second button from the bottom is the booster's upper one,
+	 * centered 0.0762 / 2 + 0.02794 = 0.06604 m down a 0.0762 + 0.381 + 0.1778 = 0.635 m long booster, and 0.0097 m
+	 * across.
+	 */
+	private static final double TWO_STAGE_BUTTON = 0.635 - 0.06604 - 0.0097 / 2;
+
 	private static final String DIR = "src/main/resources/datafiles/examples/";
 
 	@BeforeAll
@@ -72,11 +85,12 @@ public class LaunchGuideClearanceTest {
 	@ParameterizedTest
 	@CsvSource({ "A simple model rocket.ork, 0.05, 1.0", "A simple model rocket.ork, 0.01, 1.0",
 			"A simple model rocket.ork, 0.05, 2.5", "Two stage high power rocket.ork, 0.05, 1.5" })
-	public void testClearanceWhenGuideLengthTravelled(String file, double timeStep, double rodLength)
+	public void testClearanceWhenGuidedLengthTravelled(String file, double timeStep, double rodLength)
 			throws Exception {
+		double guided = rodLength - (file.startsWith("Two") ? TWO_STAGE_BUTTON : SIMPLE_LUG);
 		FlightDataBranch branch = simulate(file, timeStep, rodLength).getSimulatedData().getBranch(0);
 		// 1 mm: the recorded position is interpolated linearly between the short on-guide steps
-		assertEquals(rodLength, distanceTravelled(branch, clearanceTime(branch)), 0.001);
+		assertEquals(guided, distanceTravelled(branch, clearanceTime(branch)), 0.001);
 	}
 
 	/** On a tilted guide the distance travelled is along the guide, not the altitude gained. */
@@ -85,7 +99,7 @@ public class LaunchGuideClearanceTest {
 	public void testClearanceOnTiltedGuide(double timeStep, double rodLength, double rodAngle) throws Exception {
 		FlightDataBranch branch = simulate("A simple model rocket.ork", timeStep, rodLength, rodAngle)
 				.getSimulatedData().getBranch(0);
-		assertEquals(rodLength, distanceTravelled(branch, clearanceTime(branch)), 0.001);
+		assertEquals(rodLength - SIMPLE_LUG, distanceTravelled(branch, clearanceTime(branch)), 0.001);
 	}
 
 	@ParameterizedTest

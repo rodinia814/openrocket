@@ -440,9 +440,8 @@ public class SimulationConditionsPanel extends JPanel {
 	}
 
 	/**
-	 * Adds a note, below the launch rod length, saying where the rocket's aft-most launch lug or rail button ends
-	 * and after what travel the rocket would leave a rod or rail of the given length. The simulation uses the length
-	 * as entered (as from a tower); the note lets the user enter the shorter length when flying from a rod or rail.
+	 * Adds a note, below the launch rod length, saying how far the rocket is guided on a rod or rail of that length,
+	 * from the launch lugs or rail buttons of its design.
 	 */
 	private static void addLaunchGuideNote(JPanel sub, DoubleModel rodLength,
 										   Supplier<FlightConfiguration> configuration) {
@@ -450,15 +449,14 @@ public class SimulationConditionsPanel extends JPanel {
 		note.setToolTipText(trans.get("simedtdlg.lbl.ttip.LaunchGuideNote"));
 		sub.add(note, "spanx, wrap");
 		Runnable update = () -> {
-			double offset = LaunchGuides.aftGuideToTail(configuration.get());
-			if (Double.isNaN(offset) || offset <= 0) {
-				note.setVisible(false);
-				return;
-			}
-			double length = Math.max(0, rodLength.getValue() - offset);
-			note.setText(String.format(trans.get("simedtdlg.lbl.LaunchGuideNote"),
-					UnitGroup.UNITS_LENGTH.toStringUnit(offset), UnitGroup.UNITS_LENGTH.toStringUnit(length)));
-			note.setVisible(true);
+			LaunchGuides guides = LaunchGuides.of(configuration.get());
+			String key = switch (guides.getLauncher()) {
+				case TOWER -> "simedtdlg.lbl.LaunchGuideTower";
+				case ROD -> "simedtdlg.lbl.LaunchGuideRod";
+				case RAIL -> guides.isSingleButton() ? "simedtdlg.lbl.LaunchGuideSingleButton" : "simedtdlg.lbl.LaunchGuideRail";
+			};
+			note.setText(String.format(trans.get(key),
+					UnitGroup.UNITS_LENGTH.toStringUnit(guides.getGuidedTravel(rodLength.getValue()))));
 		};
 		update.run();
 		rodLength.addChangeListener(e -> update.run());

@@ -520,7 +520,7 @@ public class ExampleFilesTest extends BaseTestCase {
 				.aerodynamics(2.0, 0.935690274, 2.095069793)
 				.aerodynamics(3.0, 0.859280655, 1.907293102)
 				.simulation("Simulation 1", 1.308123060, 0.839750466, 0.000000000, -0.000042402, 1116.9551933570)
-				.simulation("Simulation 2", 1.188323060, 0.813006991, 0.000000000, -0.000046677, 846.734024972)
+				.simulation("Simulation 2", 1.188323060, 0.813006991, 0.000000000, -0.000046677, 846.006534508)
 				.build());
 
 		EXPECTED_METRICS.put("Pods--airframes and winglets.ork", ExpectedMetrics.builder()
@@ -627,8 +627,8 @@ public class ExampleFilesTest extends BaseTestCase {
 				.aerodynamics(1.2, 1.586656106, 1.221680345)
 				.aerodynamics(2.0, 1.428040616, 1.004105389)
 				.aerodynamics(3.0, 1.296000437, 0.875496418)
-				.simulation("Simulation 1", 2.574301854, 1.330247457, -0.000071475, 0.000000000, 667.048413864)
-				.simulation("Simulation 2", 2.792501854, 1.330015190, -0.000065890, 0.000000000, 1370.583259814)
+				.simulation("Simulation 1", 2.574301854, 1.330247457, -0.000071475, 0.000000000, 666.349015205)
+				.simulation("Simulation 2", 2.792501854, 1.330015190, -0.000065890, 0.000000000, 1369.277642458)
 				.build());
 	}
 
