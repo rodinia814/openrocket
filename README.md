@@ -17,7 +17,7 @@
 **Fixes made in this fork**
 
 - Cancelling a save no longer deletes the existing design file.
-- A mass component's override mass is saved correctly instead of being lost on reload ([#3398](https://github.com/openrocket/openrocket/issues/3398)).
+- A mass component with a mass override keeps its own mass on saving instead of having it replaced by the override ([#3398](https://github.com/openrocket/openrocket/issues/3398)). Made here first and now in upstream ([#3540](https://github.com/openrocket/openrocket/pull/3540)).
 - A mass or CD override that came with a database part and was turned off stays off when the design is reopened.
 - A part whose database entry has changed since the design was saved gets a warning that says so, instead of one saying the part isn't in the database.
 - A mass object's packed length no longer depends on getter order ([#3399](https://github.com/openrocket/openrocket/issues/3399)).

@@ -57,6 +57,15 @@ public class MassOverrideRoundTripTest {
 
 	private static final double RAIL_BUTTON_CD = 1.1;
 
+	private static final double TUBE_LENGTH = 0.3;
+	private static final double TUBE_RADIUS = 0.02;
+	private static final double TUBE_THICKNESS = 0.001;
+	private static final double COMPONENT_LENGTH = 0.05;
+	private static final double COMPONENT_RADIUS = 0.01;
+	private static final double COMPONENT_MASS = 0.100;
+	private static final double OVERRIDE_MASS = 0.500;
+	private static final double DELTA = 1e-9;
+
 	/** A parachute linked to a preset, saved with automatic CD and a diameter of 0.3 m; the preset attributes follow. */
 	private static final String CHUTE_XML = """
 			<?xml version="1.0" encoding="utf-8"?>
@@ -140,19 +149,19 @@ public class MassOverrideRoundTripTest {
 	@Test
 	public void testMassComponentOverrideKeepsComponentMass() throws Exception {
 		Rocket rocket = createRocket();
-		MassComponent mass = new MassComponent(0.05, 0.01, 0.100);
-		mass.setOverrideMass(0.500);
+		MassComponent mass = new MassComponent(COMPONENT_LENGTH, COMPONENT_RADIUS, COMPONENT_MASS);
+		mass.setOverrideMass(OVERRIDE_MASS);
 		mass.setMassOverridden(true);
 		bodyTube(rocket).addChild(mass);
 
 		MassComponent loaded = assertInstanceOf(MassComponent.class, bodyTube(roundTrip(rocket)).getChild(0));
 
 		assertTrue(loaded.isMassOverridden());
-		assertEquals(0.500, loaded.getOverrideMass(), 1e-9);
-		assertEquals(0.100, loaded.getComponentMass(), 1e-9);
+		assertEquals(OVERRIDE_MASS, loaded.getOverrideMass(), DELTA);
+		assertEquals(COMPONENT_MASS, loaded.getComponentMass(), DELTA);
 
 		loaded.setMassOverridden(false);
-		assertEquals(0.100, loaded.getMass(), 1e-9);
+		assertEquals(COMPONENT_MASS, loaded.getMass(), DELTA);
 	}
 
 	/**
@@ -257,7 +266,7 @@ public class MassOverrideRoundTripTest {
 		Rocket rocket = new Rocket();
 		AxialStage stage = new AxialStage();
 		rocket.addChild(stage);
-		stage.addChild(new BodyTube(0.3, 0.02, 0.001));
+		stage.addChild(new BodyTube(TUBE_LENGTH, TUBE_RADIUS, TUBE_THICKNESS));
 		return rocket;
 	}
 
