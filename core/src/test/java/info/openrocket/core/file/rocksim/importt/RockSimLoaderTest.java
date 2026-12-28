@@ -597,6 +597,29 @@ public class RockSimLoaderTest extends BaseTestCase {
         assertEquals(1, loader.getWarnings().size());
     }
 
+    /**
+     * RockSim calculated 34.8781 g for the brass launch lug of this file (OD 9.53 mm, ID 8.59 mm, 304.8 mm long).
+     */
+    @org.junit.jupiter.api.Test
+    public void testLaunchLugMassMatchesRockSim() throws Exception {
+        OpenRocketDocument doc = loadRockSimRocket(new RockSimLoader(), "SubAssemblyTest.rkt");
+        LaunchLug lug = null;
+        for (RocketComponent component : doc.getRocket()) {
+            if (component instanceof LaunchLug) {
+                lug = (LaunchLug) component;
+            }
+        }
+        assertNotNull(lug);
+        final double outerDiameter = 0.00953;
+        final double innerDiameter = 0.00859;
+        final double rockSimCalcMass = 0.0348781;
+        final double lengthTolerance = 1e-9;
+        final double relativeMassTolerance = 0.001;
+        assertEquals(outerDiameter / 2, lug.getOuterRadius(), lengthTolerance);
+        assertEquals(innerDiameter / 2, lug.getInnerRadius(), lengthTolerance);
+        assertEquals(rockSimCalcMass, lug.getComponentMass(), rockSimCalcMass * relativeMassTolerance);
+    }
+
     public static OpenRocketDocument loadRockSimRocket(RockSimLoader theLoader, String fileName)
             throws IOException, RocketLoadException {
         try (InputStream stream = RockSimLoaderTest.class.getResourceAsStream("/file/rocksim/importt/" + fileName)) {

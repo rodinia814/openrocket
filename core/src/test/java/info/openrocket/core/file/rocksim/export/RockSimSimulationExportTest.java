@@ -51,6 +51,10 @@ import org.junit.jupiter.api.Test;
 public class RockSimSimulationExportTest extends RockSimTestBase {
 
 	private static final double EPSILON = 1.0e-9;
+	private static final double WIND_AVERAGE = 7.5;
+	private static final double WIND_STANDARD_DEVIATION = 1.2;
+	// A sinusoid between a low and a high value has a standard deviation of their difference over 2 * sqrt(2)
+	private static final double SINUSOID_AMPLITUDE_PER_STANDARD_DEVIATION = Math.sqrt(2);
 
 	@Test
 	public void exportsPhysicalMotorMountsAndLaunchConditionsForEachSimulation() throws Exception {
@@ -328,8 +332,8 @@ public class RockSimSimulationExportTest extends RockSimTestBase {
 		options.setLaunchRelativeHumidity(0.65);
 		options.setLaunchLatitude(50.9);
 		options.setLaunchLongitude(4.4);
-		options.getAverageWindModel().setAverage(7.5);
-		options.getAverageWindModel().setStandardDeviation(1.2);
+		options.getAverageWindModel().setAverage(WIND_AVERAGE);
+		options.getAverageWindModel().setStandardDeviation(WIND_STANDARD_DEVIATION);
 		options.getAverageWindModel().setDirection(Math.toRadians(210.0));
 		options.setMaxSimulationTime(600.0);
 	}
@@ -444,9 +448,14 @@ public class RockSimSimulationExportTest extends RockSimTestBase {
 		assertEquals(65.0, simulation.getLaunchHumidity(), EPSILON);
 		assertEquals(12.0, simulation.getLaunchTemperature(), EPSILON);
 		assertEquals(350.0, simulation.getLaunchAltitude(), EPSILON);
-		// RockSim's wind speed range is one standard deviation around the average
-		assertEquals(7.5 - 1.2, simulation.getLaunchWindLowSpeed(), EPSILON);
-		assertEquals(7.5 + 1.2, simulation.getLaunchWindHighSpeed(), EPSILON);
+		// RockSim's wind speed range is the sinusoid with the standard deviation of the turbulence, which is how
+		// the RockSim import reads it
+		final double amplitude = WIND_STANDARD_DEVIATION * SINUSOID_AMPLITUDE_PER_STANDARD_DEVIATION;
+		assertEquals(WIND_AVERAGE - amplitude, simulation.getLaunchWindLowSpeed(), EPSILON);
+		assertEquals(WIND_AVERAGE + amplitude, simulation.getLaunchWindHighSpeed(), EPSILON);
+		final double importedRange = simulation.getLaunchWindHighSpeed() - simulation.getLaunchWindLowSpeed();
+		final double importedAmplitude = importedRange / 2;
+		assertEquals(WIND_STANDARD_DEVIATION, importedAmplitude / SINUSOID_AMPLITUDE_PER_STANDARD_DEVIATION, EPSILON);
 		assertEquals(0, simulation.getLaunchWindTableSize());
 	}
 

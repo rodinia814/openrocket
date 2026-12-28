@@ -48,6 +48,8 @@ public class SimulationResultsDTO {
 	private static final int MAX_WIND_LEVELS = 25;
 	private static final double STANDARD_TEMPERATURE_OFFSET = 273.15;
 	private static final double PASCALS_PER_MMHG = 101325.0 / 760.0;
+	// The amplitude of a sinusoid is the square root of two times its standard deviation
+	private static final double SINUSOID_AMPLITUDE_PER_STANDARD_DEVIATION = Math.sqrt(2);
 
 	@XmlElement(name = RockSimCommonConstants.FINAL_STATE)
 	private final int finalState = ROCKSIM_NOT_SIMULATED;
@@ -176,13 +178,14 @@ public class SimulationResultsDTO {
 	}
 
 	/**
-	 * RockSim's standard simulation blows the wind at a speed between the low and the high wind speed, so
-	 * OpenRocket's turbulence is exported as the range of one standard deviation around the average wind speed.
-	 * RockSim has no wind direction for this wind.
+	 * RockSim's standard simulation varies the wind sinusoidally between the low and the high wind speed, so
+	 * OpenRocket's turbulence is exported as the range of the sinusoid with the same standard deviation around the
+	 * average wind speed. RockSim has no wind direction for this wind.
 	 */
 	private void setWindSpeedRange(double average, double standardDeviation) {
-		launchWindLowSpeed = Math.max(0, average - standardDeviation);
-		launchWindHighSpeed = average + standardDeviation;
+		double amplitude = standardDeviation * SINUSOID_AMPLITUDE_PER_STANDARD_DEVIATION;
+		launchWindLowSpeed = Math.max(0, average - amplitude);
+		launchWindHighSpeed = average + amplitude;
 	}
 
 	private void copyMultiLevelWind(SimulationOptions options) {

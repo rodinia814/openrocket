@@ -27,6 +27,9 @@ class LaunchLugHandler extends PositionDependentHandler<LaunchLug> {
 	 */
 	private final LaunchLug lug;
 
+	private Double outerRadius = null;
+	private Double innerRadius = null;
+
 	/**
 	 * Constructor.
 	 *
@@ -59,12 +62,14 @@ class LaunchLugHandler extends PositionDependentHandler<LaunchLug> {
 
 		try {
 			if (RockSimCommonConstants.OD.equals(element)) {
-				lug.setOuterRadius(
-						Math.max(0, Double.parseDouble(content) / RockSimCommonConstants.ROCKSIM_TO_OPENROCKET_RADIUS));
+				outerRadius = Math.max(0,
+						Double.parseDouble(content) / RockSimCommonConstants.ROCKSIM_TO_OPENROCKET_RADIUS);
+				setRadii();
 			}
 			if (RockSimCommonConstants.ID.equals(element)) {
-				lug.setInnerRadius(
-						Math.max(0, Double.parseDouble(content) / RockSimCommonConstants.ROCKSIM_TO_OPENROCKET_RADIUS));
+				innerRadius = Math.max(0,
+						Double.parseDouble(content) / RockSimCommonConstants.ROCKSIM_TO_OPENROCKET_RADIUS);
+				setRadii();
 			}
 			if (RockSimCommonConstants.LEN.equals(element)) {
 				lug.setLength(
@@ -81,6 +86,21 @@ class LaunchLugHandler extends PositionDependentHandler<LaunchLug> {
 			}
 		} catch (NumberFormatException nfe) {
 			warnings.add("Could not convert " + element + " value of " + content + ".  It is expected to be a number.");
+		}
+	}
+
+	/**
+	 * LaunchLug.setInnerRadius() moves the outer radius to keep the wall thickness, so the inner diameter of the
+	 * file is applied as the wall thickness instead.
+	 */
+	private void setRadii() {
+		if (outerRadius == null) {
+			lug.setInnerRadius(innerRadius);
+			return;
+		}
+		lug.setOuterRadius(outerRadius);
+		if (innerRadius != null) {
+			lug.setThickness(outerRadius - innerRadius);
 		}
 	}
 

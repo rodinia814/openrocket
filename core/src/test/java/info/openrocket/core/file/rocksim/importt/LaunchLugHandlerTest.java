@@ -55,6 +55,39 @@ public class LaunchLugHandlerTest extends RockSimTestBase {
     }
 
     /**
+     * The inner diameter of the file sets the wall thickness and leaves the outer diameter alone, in either order
+     * of the two elements.
+     */
+    @org.junit.jupiter.api.Test
+    public void testInnerDiameterKeepsOuterDiameter() throws Exception {
+        final String outerDiameterInFile = "9.53";
+        final String innerDiameterInFile = "8.59";
+        final double tolerance = 1e-9;
+        final double outerRadius = Double.parseDouble(outerDiameterInFile)
+                / RockSimCommonConstants.ROCKSIM_TO_OPENROCKET_RADIUS;
+        final double innerRadius = Double.parseDouble(innerDiameterInFile)
+                / RockSimCommonConstants.ROCKSIM_TO_OPENROCKET_RADIUS;
+        HashMap<String, String> attributes = new HashMap<>();
+        WarningSet warnings = new WarningSet();
+
+        LaunchLugHandler handler = new LaunchLugHandler(null, new BodyTube(), warnings);
+        handler.closeElement("OD", attributes, outerDiameterInFile, warnings);
+        handler.closeElement("ID", attributes, innerDiameterInFile, warnings);
+        LaunchLug lug = handler.getComponent();
+        Assertions.assertEquals(outerRadius, lug.getOuterRadius(), tolerance);
+        Assertions.assertEquals(innerRadius, lug.getInnerRadius(), tolerance);
+        Assertions.assertEquals(outerRadius - innerRadius, lug.getThickness(), tolerance);
+
+        handler = new LaunchLugHandler(null, new BodyTube(), warnings);
+        handler.closeElement("ID", attributes, innerDiameterInFile, warnings);
+        handler.closeElement("OD", attributes, outerDiameterInFile, warnings);
+        lug = handler.getComponent();
+        Assertions.assertEquals(outerRadius, lug.getOuterRadius(), tolerance);
+        Assertions.assertEquals(innerRadius, lug.getInnerRadius(), tolerance);
+        Assertions.assertTrue(warnings.isEmpty());
+    }
+
+    /**
      *
      * Method: closeElement(String element, HashMap<String, String> attributes,
      * String content, WarningSet warnings)

@@ -47,6 +47,8 @@ public class StreamerDTO extends BasePartDTO {
 		if (context != null) {
 			context.registerRecoveryDevice(theORStreamer, getSerialNumber());
 		}
+        // The length of a RockSim streamer is the length of its strip, not its packed length
+        setLen(theORStreamer.getStripLength() * RockSimCommonConstants.ROCKSIM_TO_OPENROCKET_LENGTH);
         setWidth(theORStreamer.getStripWidth() * RockSimCommonConstants.ROCKSIM_TO_OPENROCKET_LENGTH);
         setDragCoefficient(theORStreamer.getCD());
     }

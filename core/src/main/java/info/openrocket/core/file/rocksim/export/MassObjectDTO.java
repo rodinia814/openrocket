@@ -2,6 +2,7 @@ package info.openrocket.core.file.rocksim.export;
 
 import info.openrocket.core.file.rocksim.RockSimCommonConstants;
 import info.openrocket.core.rocketcomponent.MassObject;
+import info.openrocket.core.rocketcomponent.position.AxialMethod;
 
 import jakarta.xml.bind.annotation.XmlAccessType;
 import jakarta.xml.bind.annotation.XmlAccessorType;
@@ -31,6 +32,9 @@ public class MassObjectDTO extends BasePartDTO {
      */
     public MassObjectDTO(MassObject mo) {
         super(mo);
+        // The location of a mass object is exported from the front of its parent, whatever it is relative to in
+        // OpenRocket
+        setXb(mo.getAxialOffset(AxialMethod.TOP) * RockSimCommonConstants.ROCKSIM_TO_OPENROCKET_LENGTH);
         setRadialAngle(mo.getRadialDirection());
         setRadialLoc(mo.getRadialPosition() * RockSimCommonConstants.ROCKSIM_TO_OPENROCKET_LENGTH);
         setCalcMass(0.0d);
