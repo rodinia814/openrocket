@@ -29,6 +29,26 @@ public class TestMotorLoader {
 	private static final String DIGEST2 = "6a41f0f10b7283793eb0e6b389753729";
 	private static final String DIGEST3 = "e3164a735f9a50500f2725f0a33d246b";
 
+	// Motor for the embedded thrust curve test. SI units: m, s, N, kg.
+	private static final double MOTOR_DIAMETER = 0.013;
+	private static final double MOTOR_LENGTH = 0.045;
+	private static final double MOTOR_CG_POSITION = MOTOR_LENGTH / 2;
+	private static final double MOTOR_DELAY = 3;
+	private static final double IGNITION_TIME = 0;
+	private static final double PEAK_TIME = 0.016;
+	private static final double SUSTAIN_TIME = 0.5;
+	private static final double BURNOUT_TIME = 1.0;
+	private static final double NO_THRUST = 0;
+	// 10 kN or more, and 10 kg (10 000 g) or more, were written in exponential form with four significant figures
+	private static final double THRUST_OVER_10_KN = 12345.6789;
+	private static final double MASS_OVER_10_KG = 12.3456789;
+	// More decimals than the three that were written
+	private static final double THRUST_WITH_SEVEN_DECIMALS = 0.4924999;
+	// Each just below the midpoint between two of the digest's 0.1 g steps: 6.6499 g and 6.1500 g
+	private static final double MASS_BELOW_6_65_G = 0.006649851458135445;
+	private static final double MASS_BELOW_6_15_G = 0.006149998989511125;
+	private static final double BURNOUT_MASS = 0.0047;
+
 	@Test
 	public void testGeneralMotorLoader() throws IOException {
 		MotorLoader loader = new GeneralMotorLoader();
@@ -127,16 +147,16 @@ public class TestMotorLoader {
 				.setManufacturer(Manufacturer.getManufacturer("Estes"))
 				.setDesignation("A10")
 				.setMotorType(Motor.Type.SINGLE)
-				.setStandardDelays(new double[] { 3 })
-				.setDiameter(0.013)
-				.setLength(0.045)
-				.setTimePoints(new double[] { 0, 0.016, 0.5, 1.0 })
-				.setThrustPoints(new double[] { 0, 12345.6789, 0.4924999, 0 })
+				.setStandardDelays(new double[] { MOTOR_DELAY })
+				.setDiameter(MOTOR_DIAMETER)
+				.setLength(MOTOR_LENGTH)
+				.setTimePoints(new double[] { IGNITION_TIME, PEAK_TIME, SUSTAIN_TIME, BURNOUT_TIME })
+				.setThrustPoints(new double[] { NO_THRUST, THRUST_OVER_10_KN, THRUST_WITH_SEVEN_DECIMALS, NO_THRUST })
 				.setCGPoints(new CoordinateIF[] {
-						new Coordinate(0.0225, 0, 0, 12.3456789),
-						new Coordinate(0.0225, 0, 0, 0.006649851458135445),
-						new Coordinate(0.0225, 0, 0, 0.006149998989511125),
-						new Coordinate(0.0225, 0, 0, 0.0047)
+						new Coordinate(MOTOR_CG_POSITION, 0, 0, MASS_OVER_10_KG),
+						new Coordinate(MOTOR_CG_POSITION, 0, 0, MASS_BELOW_6_65_G),
+						new Coordinate(MOTOR_CG_POSITION, 0, 0, MASS_BELOW_6_15_G),
+						new Coordinate(MOTOR_CG_POSITION, 0, 0, BURNOUT_MASS)
 				})
 				.build();
 		String digest = MotorDigest.digestMotor(original);
