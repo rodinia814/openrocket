@@ -91,7 +91,8 @@ public class FinCanHandler extends BodyTubeHandler {
     public void endHandler(String element, HashMap<String, String> attributes, String content, WarningSet warnings)
             throws SAXException {
         super.endHandler(element, attributes, content, warnings);
-        this.bodyTube.setOuterRadiusAutomatic(false);
+        // A fin can and a booster have their own diameter, unlike a body tube, which follows the component before it
+        this.bodyTube.setOuterRadius(diameter / 2 / RASAeroCommonConstants.OPENROCKET_TO_RASAERO_LENGTH);
 
         // Add the shoulder to the front of the fin can
         Transition shoulder = new Transition();

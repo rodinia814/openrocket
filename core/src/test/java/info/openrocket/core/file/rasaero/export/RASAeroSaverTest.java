@@ -6,6 +6,8 @@ import com.google.inject.Injector;
 import com.google.inject.Module;
 import com.google.inject.Provider;
 import com.google.inject.util.Modules;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import info.openrocket.core.ServicesForTesting;
 import info.openrocket.core.database.ComponentPresetDao;
 import info.openrocket.core.database.ComponentPresetDatabase;
@@ -345,6 +347,68 @@ public class RASAeroSaverTest {
         assertEquals(0, errors.size(), errors.toString());
         assertTrue(result.contains("<FinCan>"), result);
         assertTrue(result.contains("<BoatTail>"), result);
+    }
+
+    /**
+     * RASAero itself wrote these designs. Its boat tails carry their front diameter, not their rear diameter, and
+     * can carry fins; its fin cans and boosters carry their own diameter.
+     */
+    @Test
+    public void testExportMatchesRASAeroForBoatTailsFinCansAndBoosters() throws Exception {
+        final String boatTailInFile = "<Diameter>3.25</Diameter>\\s*<RearDiameter>2.75</RearDiameter>";
+        final String finCanInFile = "<PartType>FinCan</PartType>\\s*<Length>6</Length>\\s*<Diameter>3.25</Diameter>";
+        final String boosterInFile = "<PartType>Booster</PartType>\\s*<Length>7.5</Length>\\s*<Diameter>6</Diameter>";
+        String original = readDesign("Complex.Two-Stage.CDX1");
+        String exported = roundTrip("Complex.Two-Stage.CDX1");
+        for (String written : new String[] { boatTailInFile, finCanInFile, boosterInFile }) {
+            assertTrue(Pattern.compile(written).matcher(original).find(), written);
+            assertTrue(Pattern.compile(written).matcher(exported).find(), written + " in " + exported);
+        }
+
+        final Pattern finOnBoatTail = Pattern.compile("<BoatTail>((?!</BoatTail>).)*<Fin>", Pattern.DOTALL);
+        // The export writes four decimals
+        final double fileRounding = 1e-4;
+        for (String fileName : new String[] { "Show-off.CDX1", "Complex.Two-Stage.CDX1" }) {
+            original = readDesign(fileName);
+            exported = roundTrip(fileName);
+            assertTrue(finOnBoatTail.matcher(original).find(), fileName);
+            assertTrue(finOnBoatTail.matcher(exported).find(), exported);
+            assertEquals(original.split("<Fin>").length, exported.split("<Fin>").length, fileName);
+            for (String element : new String[] { "Count", "Chord", "Span", "TipChord", "SweepDistance",
+                    "Location" }) {
+                assertEquals(boatTailFinValue(original, element), boatTailFinValue(exported, element), fileRounding,
+                        fileName + " " + element);
+            }
+        }
+    }
+
+    private static double boatTailFinValue(String design, String element) {
+        Matcher matcher = Pattern.compile("<BoatTail>((?!</BoatTail>).)*<Fin>((?!</Fin>).)*<" + element
+                + ">([^<]*)</" + element + ">", Pattern.DOTALL).matcher(design);
+        assertTrue(matcher.find(), element);
+        return Double.parseDouble(matcher.group(matcher.groupCount()));
+    }
+
+    private String readDesign(String fileName) throws IOException {
+        try (InputStream stream = getClass().getResourceAsStream("/file/rasaero/importt/" + fileName)) {
+            assertNotNull(stream, "Could not open " + fileName);
+            return new String(stream.readAllBytes(), StandardCharsets.UTF_8);
+        }
+    }
+
+    private String roundTrip(String fileName) throws Exception {
+        OpenRocketDocument document = OpenRocketDocumentFactory.createEmptyRocket();
+        DocumentLoadingContext context = new DocumentLoadingContext();
+        context.setOpenRocketDocument(document);
+        context.setMotorFinder(new DatabaseMotorFinder());
+        try (InputStream stream = getClass().getResourceAsStream("/file/rasaero/importt/" + fileName)) {
+            assertNotNull(stream, "Could not open " + fileName);
+            new RASAeroLoader().loadFromStream(context, new BufferedInputStream(stream), null);
+        }
+        ErrorSet errors = new ErrorSet();
+        String result = new RASAeroSaver().marshalToRASAero(document, new WarningSet(), errors);
+        assertEquals(0, errors.size(), errors.toString());
+        return result;
     }
 
     private BodyTube makeFinTestRocket() {

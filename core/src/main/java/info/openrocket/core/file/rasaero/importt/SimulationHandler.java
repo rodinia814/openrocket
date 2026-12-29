@@ -258,7 +258,7 @@ public class SimulationHandler extends AbstractElementHandler {
      */
     private MotorMount getMotorMountForStage(int stageNr) {
         AxialStage stage = (AxialStage) rocket.getChild(stageNr);
-        for (int i = stage.getChildCount() - 1; i > 0; i--) {
+        for (int i = stage.getChildCount() - 1; i >= 0; i--) {
             RocketComponent component = stage.getChild(i);
             if (component instanceof MotorMount) {
                 return (MotorMount) component;
@@ -443,6 +443,10 @@ public class SimulationHandler extends AbstractElementHandler {
                 || isMotorUnresolved(booster1EngineName, booster1Engine)) {
             return null;
         }
+        // The CG of the booster cannot be separated from the combined CG without a weight for the booster
+        if (booster1LaunchWt <= sustainerLaunchWt) {
+            return null;
+        }
 
         // Do a back-transform of the combined CG of the sustainer and booster1 to get
         // the CG of booster1
@@ -483,6 +487,10 @@ public class SimulationHandler extends AbstractElementHandler {
         if (!Boolean.TRUE.equals(includeBooster2) || booster == null || booster.isCGOverridden() || booster2CG == null
                 || booster1CG == null || sustainerCG == null || booster2LaunchWt == null || booster1LaunchWt == null
                 || sustainerLaunchWt == null || isMotorUnresolved(booster2EngineName, booster2Engine)) {
+            return null;
+        }
+        // The CG of the booster cannot be separated from the combined CG without a weight for the booster
+        if (booster2LaunchWt <= booster1LaunchWt) {
             return null;
         }
 

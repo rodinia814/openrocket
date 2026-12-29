@@ -19,6 +19,8 @@ import com.google.inject.Injector;
 import com.google.inject.Module;
 import com.google.inject.util.Modules;
 
+import info.openrocket.core.rocketcomponent.BodyTube;
+import info.openrocket.core.rocketcomponent.AxialStage;
 import info.openrocket.core.ServicesForTesting;
 import info.openrocket.core.database.ComponentPresetDao;
 import info.openrocket.core.database.ComponentPresetDatabase;
@@ -50,6 +52,9 @@ import info.openrocket.core.util.CoordinateIF;
  * Tests the import of RASAero simulations, with the motors of the test design available in the motor database.
  */
 public class RASAeroSimulationImportTest {
+
+	private static final int SUSTAINER = 0;
+	private static final int BOOSTER = 1;
 
 	private static Injector previousInjector;
 
@@ -187,6 +192,47 @@ public class RASAeroSimulationImportTest {
 		// A tailwind blows from behind the rocket: the rod points away from the wind
 		assertEquals(-1, Math.cos(options.getAverageWindModel().getDirection() - options.getLaunchRodDirection()),
 				1e-9);
+	}
+
+	/**
+	 * A booster without a shoulder starts with its body tube, which then holds the booster's motor.
+	 */
+	@Test
+	public void importsMotorOfBoosterWithoutShoulder() throws Exception {
+		final String boosterShoulder = "<ShoulderLength>2</ShoulderLength>";
+		final String noShoulder = "<ShoulderLength>0</ShoulderLength>";
+		assertTrue(design().contains(boosterShoulder));
+		OpenRocketDocument document = load(design().replaceFirst(boosterShoulder, noShoulder));
+		FlightConfigurationId configurationId = document.getSimulation(0).getFlightConfigurationId();
+		RocketComponent firstOfBooster = document.getRocket().getChild(BOOSTER).getChild(0);
+
+		assertTrue(firstOfBooster instanceof BodyTube);
+		Motor motor = ((BodyTube) firstOfBooster).getMotorConfig(configurationId).getMotor();
+		assertNotNull(motor);
+		assertEquals("I170G", motor.getDesignation());
+	}
+
+	/**
+	 * RASAero files can include a booster with a launch weight of zero. The combined CG then says nothing about
+	 * the booster, so its CG is not overridden.
+	 */
+	@Test
+	public void doesNotOverrideBoosterCGWithoutBoosterWeight() throws Exception {
+		final String sustainerWeight = "4.06";
+		final String noWeight = "0";
+		assertTrue(design().contains("<SustainerLaunchWt>" + sustainerWeight + "</SustainerLaunchWt>"));
+		for (String boosterWeight : new String[] { noWeight, sustainerWeight }) {
+			// Both simulations of the design get the same weights
+			OpenRocketDocument document = load(design()
+					.replaceAll("<SustainerLaunchWt>[^<]*</SustainerLaunchWt>",
+							"<SustainerLaunchWt>" + sustainerWeight + "</SustainerLaunchWt>")
+					.replaceAll("<Booster1LaunchWt>[^<]*</Booster1LaunchWt>",
+							"<Booster1LaunchWt>" + boosterWeight + "</Booster1LaunchWt>"));
+			AxialStage booster = (AxialStage) document.getRocket().getChild(BOOSTER);
+
+			assertFalse(booster.isCGOverridden(), "booster weight " + boosterWeight);
+			assertTrue(document.getRocket().getChild(SUSTAINER).isCGOverridden());
+		}
 	}
 
 	private static String design() throws Exception {

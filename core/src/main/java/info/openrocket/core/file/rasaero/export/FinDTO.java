@@ -6,6 +6,7 @@ import info.openrocket.core.l10n.Translator;
 import info.openrocket.core.logging.ErrorSet;
 import info.openrocket.core.logging.WarningSet;
 import info.openrocket.core.rocketcomponent.FinSet;
+import info.openrocket.core.rocketcomponent.Transition;
 import info.openrocket.core.rocketcomponent.TrapezoidFinSet;
 import info.openrocket.core.util.CoordinateIF;
 import info.openrocket.core.rocketcomponent.position.AxialMethod;
@@ -71,8 +72,21 @@ public class FinDTO {
      */
     private void setEquivalentTrapezoid(FinSet fin) throws RASAeroExportException {
         CoordinateIF[] points = fin.getFinPoints();
-        double rootChord = points[points.length - 1].getX() - points[0].getX();
+        final int rootEnd = points.length - 1;
+        double rootChord = points[rootEnd].getX() - points[0].getX();
         double span = fin.getSpan();
+        if (fin.getParent() instanceof Transition) {
+            // The root of a fin on a boat tail follows the cone. RASAero measures such a fin from the front of
+            // its root, as on a body tube, which is how the RASAero import builds it.
+            final double rootFrontY = points[0].getY();
+            points = points.clone();
+            points[rootEnd] = points[rootEnd].setY(rootFrontY);
+            double tipY = rootFrontY;
+            for (CoordinateIF point : points) {
+                tipY = Math.max(tipY, point.getY());
+            }
+            span = tipY - rootFrontY;
+        }
 
         // Area and area centroid of the fin outline, closed along the root
         double area = 0;

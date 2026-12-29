@@ -1,5 +1,8 @@
 package info.openrocket.core.file.rasaero.importt;
 
+import java.util.HashMap;
+import java.util.Map;
+import info.openrocket.core.file.rasaero.RASAeroCommonConstants;
 import info.openrocket.core.document.OpenRocketDocument;
 import info.openrocket.core.document.OpenRocketDocumentFactory;
 import info.openrocket.core.file.DatabaseMotorFinder;
@@ -387,6 +390,39 @@ public class RASAeroLoaderTest extends BaseTestCase {
         assertNotNull(shoulder);
         assertEquals(0.25 * 0.0254, shoulder.getLength(), EPSILON);
         assertEquals(3 * 0.0254 / 2, shoulder.getForeRadius(), EPSILON);
+    }
+
+    /**
+     * A fin can and a booster have a diameter of their own in RASAero: 3.25 in and 6 in in this design, on a 3 in
+     * sustainer.
+     */
+    @Test
+    public void testFinCanAndBoosterDiameters() throws Exception {
+        final double finCanDiameter = 3.25 / RASAeroCommonConstants.OPENROCKET_TO_RASAERO_LENGTH;
+        final double boosterDiameter = 6 / RASAeroCommonConstants.OPENROCKET_TO_RASAERO_LENGTH;
+        String design;
+        try (InputStream stream = getClass().getResourceAsStream("/file/rasaero/importt/Complex.Two-Stage.CDX1")) {
+            assertNotNull(stream, "Could not open Complex.Two-Stage.CDX1");
+            design = new String(stream.readAllBytes(), StandardCharsets.UTF_8);
+        }
+        assertTrue(design.contains("<Diameter>3.25</Diameter>"));
+        assertTrue(design.contains("<Diameter>6</Diameter>"));
+
+        Map<String, RocketComponent> components = new HashMap<>();
+        for (RocketComponent component : loadFromString(design).getRocket()) {
+            components.put(component.getName(), component);
+        }
+        BodyTube finCanTube = (BodyTube) components.get("Fin Can Tube");
+        BodyTube boosterTube = (BodyTube) components.get("Booster 1 Body Tube");
+        Transition finCanShoulder = (Transition) components.get("Fin Can Shoulder");
+        Transition boosterShoulder = (Transition) components.get("Booster 1 Shoulder");
+        Transition boosterBoatTail = (Transition) components.get("Booster 1 Boat Tail");
+
+        assertEquals(finCanDiameter / 2, finCanTube.getOuterRadius(), EPSILON);
+        assertEquals(finCanDiameter / 2, finCanShoulder.getAftRadius(), EPSILON);
+        assertEquals(boosterDiameter / 2, boosterTube.getOuterRadius(), EPSILON);
+        assertEquals(boosterDiameter / 2, boosterShoulder.getAftRadius(), EPSILON);
+        assertEquals(boosterDiameter / 2, boosterBoatTail.getForeRadius(), EPSILON);
     }
 
     private FinSet getFirstFinSet(Rocket rocket) {
